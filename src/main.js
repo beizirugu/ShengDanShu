@@ -30,7 +30,7 @@ const renderer = new THREE.WebGLRenderer({
   antialias: false,
   powerPreference: 'high-performance'
 });
-const MAX_PIXEL_RATIO = 1.15;
+const MAX_PIXEL_RATIO = 1.35;
 const initialPR = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
 renderer.setPixelRatio(initialPR);
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -57,7 +57,7 @@ camera.lookAt(currentLookAt);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(Math.floor(window.innerWidth * 0.60), Math.floor(window.innerHeight * 0.60)),
+  new THREE.Vector2(Math.floor(window.innerWidth * 0.72), Math.floor(window.innerHeight * 0.72)),
   CFG.bloomStrength,
   CFG.bloomRadius,
   CFG.bloomThreshold
@@ -78,7 +78,7 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(pr);
   renderer.setSize(w, h);
   composer.setSize(w, h);
-  bloomPass.resolution.set(Math.floor(w * 0.60), Math.floor(h * 0.60));
+  bloomPass.resolution.set(Math.floor(w * 0.72), Math.floor(h * 0.72));
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   sharedUniforms.uPixelRatio.value = pr;
