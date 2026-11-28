@@ -5,45 +5,48 @@
 export const CFG = {
   seed: 20251225,
 
-  // 圣诞树几何参数（60,000 超细腻冰晶微粒 + 舒展垂坠轮廓）
+  // 圣诞树几何参数（饱满丰盈层次 + 10.5 万高密冰晶微粒）
   treeBaseY: -1.55,
   treeHeight: 18.2,
-  treeBaseRadius: 6.7,
-  treeLayers: 9,             // 9 层错落垂坠松枝
-  treeParticles: 60000,      // 60k 超细腻冰晶微粒
-  treeCoreWisps: 6500,       // 内部柔光体积微粒
-  fairyLights: 1450,         // 细腻暖香槟金与冰蓝彩灯
-  spiralTurns: 3.85,         // 舒展自然的螺旋波浪丝带圈数
+  treeBaseRadius: 6.9,
+  treeLayers: 11,            // 11 层饱满交叠垂坠松枝，消除中间空洞感
+  treeParticles: 84000,      // 84k 主冠超细腻多层微粒（外金内冰蓝粉）
+  treeInnerParticles: 24000, // 24k 内部深层填充冰蓝浅粉结晶微粒
+  treeCoreWisps: 8500,       // 内部柔光体积云雾粒子
+  treeOrnaments: 380,        // 同色调浅粉珍珠、香槟金球、冰蓝钻饰品
+  fairyLights: 1850,         // 细腻暖香槟金、浅粉、冰蓝闪烁灯珠
+  spiralTurns: 3.85,         // 舒展自然的星尘丝带圈数
 
-  // 阶段 1–4 特效规模（全屏范围粒子爆发）
-  stage1Turns: 2.35,         // 00:00–00:02 舒展优雅的螺旋升空轨迹
-  explosionRadius: 29.5,     // 00:03 阶段粒子爆炸极限半径（几乎触达视口左右边缘）
-  upperRingRadius: 28.8,     // 00:03 高空白色粒子星环扩展半径
-  upperRingParticles: 9000,  // 00:03 高密度细腻高空全屏粒子星环
-  vortexMistPuffs: 2200,     // 00:03–00:04 银河星云乳白雾团
-  pillarParticles: 6200,     // 00:05 冰蓝幽灵光柱升腾汇聚微粒
+  // 阶段 1–4 特效规模（全屏范围粒子爆发 + ~5% 随机游离粒子）
+  stage1Turns: 2.35,
+  explosionRadius: 29.8,
+  upperRingRadius: 29.0,
+  upperRingParticles: 9500,
+  vortexMistPuffs: 2400,
+  pillarParticles: 6500,
 
   // 环境参数
   groundY: -1.65,
-  starCount: 3000,
-  snowCount: 4600,
+  starCount: 3200,
+  snowCount: 14000,          // 大量清晰细腻微小纯白雪点
+  ambientDustCount: 950,     // 少量缓慢飘落的彩色光尘粒子
 
-  // 3D 菊花烟花参数
-  fwPoolSize: 18,
-  fwOuterRays: 260,
+  // 全域多形态真实烟花参数
+  fwPoolSize: 24,
+  fwOuterRays: 240,
   fwOuterSegs: 14,
   fwInnerRays: 64,
   fwInnerSegs: 8,
 
   // 20 秒连续编排与循环
   animDuration: 20.0,
-  treeRotSpeed: 0.14,        // rad/s
+  treeRotSpeed: 0.14,
 
-  // 电影级色调映射与 Bloom（克制阈值保留细微颗粒锐度）
-  bloomStrength: 0.56,
-  bloomRadius: 0.40,
-  bloomThreshold: 0.66,
-  exposure: 1.04
+  // 电影级柔和色调映射与节制泛光（保留粉/金/冰蓝细腻层次与高可读性）
+  bloomStrength: 0.50,
+  bloomRadius: 0.38,
+  bloomThreshold: 0.68,
+  exposure: 1.05
 };
 
 export function mulberry32(seed) {
@@ -80,9 +83,9 @@ export function easeOutCubic(t) {
   return 1 - Math.pow(1 - t, 3);
 }
 
-export function easeInCubic(t) {
+export function easeOutQuart(t) {
   t = clamp01(t);
-  return t * t * t;
+  return 1 - Math.pow(1 - t, 4);
 }
 
 export function smoothPhase(time, start, end) {
@@ -93,10 +96,6 @@ export function linearPhase(time, start, end) {
   return clamp01((time - start) / (end - start));
 }
 
-/**
- * 在 ShaderMaterial 创建完成后直接绑定共享 uniform 引用，
- * 避免 Three.js 构造函数浅/深克隆 uniforms 导致更新脱节。
- */
 export function bindSharedUniforms(material, refs) {
   for (const [k, v] of Object.entries(refs)) {
     material.uniforms[k] = v;

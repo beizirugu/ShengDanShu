@@ -233,15 +233,16 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   }
 
   // ==========================================================
-  // 4. 阶段 2：全屏边界级 3D 白色粒子爆炸星环 (9,000 细腻微粒，扩至视口边缘)
+  // 4. 阶段 2：全屏边界级 3D 白色粒子爆炸星环 (9,500 微粒，含 ~6% 四散游离粒子)
   // ==========================================================
   const upperN = CFG.upperRingParticles;
   const upperPos = new Float32Array(upperN * 3);
   const upperSizes = new Float32Array(upperN);
   const upperPhases = new Float32Array(upperN);
+  const upperRogue = new Float32Array(upperN * 3);
   for (let i = 0; i < upperN; i++) {
     const a = rnd(0, Math.PI * 2);
-    // 旋臂聚簇 + 高斯弥散带，呈现宏大立体动态爆炸粒子环，而非规整光滑圆环
+    const isRogue = rnd(0, 1) < 0.06;
     const cluster = Math.sin(a * 6.0) * 0.04;
     const isStray = rnd(0, 1) > 0.85;
     const radialSpread = isStray ? rnd(-0.22, 0.16) : (rnd(-1, 1) + rnd(-1, 1)) * 0.095;
@@ -250,13 +251,20 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     upperPos[i * 3]     = Math.cos(a) * rBand;
     upperPos[i * 3 + 1] = yBand;
     upperPos[i * 3 + 2] = Math.sin(a) * rBand;
-    upperSizes[i] = isStray ? rnd(0.24, 0.56) : rnd(0.16, 0.42);
+    upperSizes[i] = isRogue ? rnd(0.24, 0.56) : (isStray ? rnd(0.24, 0.54) : rnd(0.16, 0.42));
     upperPhases[i] = rnd(0, Math.PI * 2);
+
+    if (isRogue) {
+      upperRogue[i * 3]     = rnd(-7.5, 7.5);
+      upperRogue[i * 3 + 1] = rnd(-5.5, 8.5);
+      upperRogue[i * 3 + 2] = rnd(-7.5, 7.5);
+    }
   }
   const upperGeo = new THREE.BufferGeometry();
   upperGeo.setAttribute('position', new THREE.BufferAttribute(upperPos, 3));
   upperGeo.setAttribute('aSize', new THREE.BufferAttribute(upperSizes, 1));
   upperGeo.setAttribute('aPhase', new THREE.BufferAttribute(upperPhases, 1));
+  upperGeo.setAttribute('aRogue', new THREE.BufferAttribute(upperRogue, 3));
 
   const upperRingUniforms = {
     uTime: sharedUniforms.uTime,
@@ -272,6 +280,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     vertexShader: `
       attribute float aSize;
       attribute float aPhase;
+      attribute vec3 aRogue;
       uniform float uTime;
       uniform float uPixelRatio;
       uniform float uScale;
@@ -279,6 +288,8 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       void main() {
         vBright = 0.62 + 0.38 * sin(uTime * 4.8 + aPhase);
         vec3 p = vec3(position.x * uScale, position.y, position.z * uScale);
+        // 约 6% 游离粒子突破环面束缚自由上下斜飞乱跑
+        p += aRogue * (uScale / 26.0);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_PointSize = aSize * uPixelRatio * (70.0 / max(1.0, -mv.z));
         gl_Position = projectionMatrix * mv;
