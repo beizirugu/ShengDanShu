@@ -77,27 +77,27 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
       const yNorm = clamp01(tierStart + tierSpan * yInTier + rnd(-0.012, 0.012));
 
       const tierOverallY = tierStart + tierSpan * 0.5;
-      const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.93) * 0.91;
+      const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.88) * 0.89;
       const tierFlare = mode === 'inner'
-        ? (0.12 + 0.80 * rho)
+        ? (0.14 + 0.82 * rho)
         : mode === 'mist'
-          ? (0.16 + 0.75 * rho)
-          : (0.20 + 0.96 * Math.pow(rho, 0.78));
-      const r = Math.max(0.05, R * coneAtTier * tierFlare * lobe * (1.0 + rnd(-0.08, 0.08)));
+          ? (0.18 + 0.76 * rho)
+          : (0.22 + 0.98 * Math.pow(rho, 0.76));
+      const r = Math.max(0.06, R * coneAtTier * tierFlare * lobe * (1.0 + rnd(-0.08, 0.08)));
 
       targetPos[i * 3]     = r * Math.cos(theta);
       targetPos[i * 3 + 1] = CFG.treeBaseY + yNorm * H;
       targetPos[i * 3 + 2] = r * Math.sin(theta);
 
-      // 阶段 2 全屏爆炸位置
-      const arm = i % 5;
-      const isSplashHalo = rnd(0, 1) > 0.80;
-      const vRad = isSplashHalo
-        ? rnd(16.0, maxExpR + 1.5)
-        : 0.45 + Math.pow(rnd(0, 1), 0.92) * (maxExpR * 0.94);
-      const vAng = (arm / 5) * Math.PI * 2 + vRad * 0.34 + rnd(-0.72, 0.72);
+      // 阶段 2：3D 镂空立体圆柱漩涡侧壁（中空柱壁上下伸展 8.6 单位，可看清圆柱凹面内壁！）
+      const hCyl = rnd(0, 1);
+      const isOuterSplash = rnd(0, 1) > 0.84;
+      const vRad = isOuterSplash
+        ? rnd(16.5, maxExpR + 1.5)
+        : (11.5 + hCyl * 3.8 + rnd(-1.8, 3.2)); // 中空立柱环壁，中心留空
+      const vAng = rnd(0, Math.PI * 2);
       vortexPos[i * 3]     = vRad * Math.cos(vAng);
-      vortexPos[i * 3 + 1] = CFG.treeBaseY + 0.35 + (1.0 - clamp01(vRad / maxExpR)) * 2.2 + rnd(-0.5, 0.7);
+      vortexPos[i * 3 + 1] = CFG.groundY + 0.25 + (isOuterSplash ? rnd(0.2, 5.5) : hCyl * 8.6);
       vortexPos[i * 3 + 2] = vRad * Math.sin(vAng);
 
       randomAttr[i * 4]     = rnd(0, Math.PI * 2);
@@ -222,14 +222,15 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
           float swirlOff = aRandom.w;
           float rogueMask = step(0.1, aRogue.w) * uRogueScale;
 
-          // Step A：全屏爆炸漩涡 -> 向心聚雾
-          float expandScale = mix(0.05, 1.0, uVortexExpand);
-          float condenseScale = mix(1.0, 0.34, uVortexCondense);
+          // Step A：3D 圆柱壁漩涡爆发 -> 向心聚拢收窄
+          float expandScale = mix(0.08, 1.0, uVortexExpand);
+          float condenseScale = mix(1.0, 0.32, uVortexCondense);
           vec3 vPos = aVortexPos;
           vPos.xz *= expandScale * condenseScale;
-          vPos.y = mix(uTreeBaseY + 0.25, aVortexPos.y, uVortexExpand);
+          vPos.y = mix(uGroundY + 0.3, aVortexPos.y, uVortexExpand);
+          vPos.y = mix(vPos.y, uGroundY + 0.4 + (aVortexPos.y - uGroundY) * 0.35, uVortexCondense);
           vPos.y += sin(uTime * 3.0 + phase) * 0.35 * uVortexCondense;
-          // 约 5% 乱跑粒子与主旋涡反向高速散逸、上下乱飞，打破全体粒子单向齐步走感
+          // 约 5.5% 乱跑粒子与主旋涡反向高速散逸、上下乱飞，打破全体粒子单向齐步走感
           float spinAng = mix(uVortexSpin + swirlOff * 0.28, -uVortexSpin * 1.45 + phase * 3.0, rogueMask);
           vPos = rotateY(vPos, spinAng);
           vPos += aRogue.xyz * (uVortexExpand * 1.8) * rogueMask;
@@ -279,8 +280,9 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
             finalPos.y = uGroundY - (finalPos.y - uGroundY);
             float depth = max(0.0, uGroundY - finalPos.y);
             finalPos.x += sin(phase * 17.3 + swirlOff * 5.0) * (0.08 + depth * 0.045)
-                        + sin(finalPos.z * 1.4 + uTime * 1.3) * 0.08;
-            vReflFade = step(finalPos.y, uGroundY + 0.05) * exp(-depth * 0.46) * (0.26 + 0.74 * lit) * (1.0 - rogueMask * 0.7);
+                        + sin(finalPos.z * 1.4 + uTime * 1.3) * 0.09;
+            // 大幅加强水面倒影并优雅衰减在祝福语上方，避免掩盖下方手写文字清晰度
+            vReflFade = step(finalPos.y, uGroundY + 0.05) * exp(-depth * 0.27) * smoothstep(5.4, 0.6, depth) * (0.30 + 0.85 * lit) * (1.0 - rogueMask * 0.7);
           }
 
           vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
@@ -299,7 +301,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
         varying float vReflFade;
         void main() {
           vec4 t = texture2D(uTex, gl_PointCoord);
-          float reflScale = uIsReflection > 0.5 ? 0.28 * vReflFade : 1.0;
+          float reflScale = uIsReflection > 0.5 ? 0.58 * vReflFade : 1.0;
           float a = t.a * uAlpha * vBright * reflScale * uOpacityMul;
           if (a < 0.003) discard;
           gl_FragColor = vec4(vColor * (1.05 + 0.14 * vBright), a);
@@ -338,7 +340,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   reflTreePoints.renderOrder = 0;
   reflectionGroup.add(reflTreePoints);
 
-  const reflMistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, true, 0.10, 0.0));
+  const reflMistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, true, 0.22, 0.0));
   reflMistPoints.frustumCulled = false;
   reflMistPoints.renderOrder = 0;
   reflectionGroup.add(reflMistPoints);
@@ -372,8 +374,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     const yNorm = clamp01(tierStart + tierSpan * yInTier);
 
     const tierOverallY = tierStart + tierSpan * 0.5;
-    const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.93) * 0.91;
-    const tierFlare = 0.20 + 0.96 * Math.pow(rho, 0.78);
+    const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.88) * 0.89;
+    const tierFlare = 0.22 + 0.98 * Math.pow(rho, 0.76);
     const r = Math.max(0.16, R * coneAtTier * tierFlare * lobe);
 
     oPos[i * 3]     = r * Math.cos(theta);
@@ -474,8 +476,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     const yInTier = 1.0 - rho * 0.74 - Math.pow(rho, 1.75) * 0.48;
     const yNorm = clamp01(tierStart + tierSpan * yInTier);
     const tierOverallY = tierStart + tierSpan * 0.5;
-    const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.93) * 0.91;
-    const tierFlare = 0.20 + 0.96 * Math.pow(rho, 0.78);
+    const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.88) * 0.89;
+    const tierFlare = 0.22 + 0.98 * Math.pow(rho, 0.76);
     const r = Math.max(0.12, R * coneAtTier * tierFlare * lobe);
 
     fPos[i * 3]     = r * Math.cos(theta);
@@ -546,8 +548,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
           if (uIsReflection > 0.5) {
             p.y = uGroundY - (p.y - uGroundY);
             float depth = max(0.0, uGroundY - p.y);
-            p.x += sin(aPhase * 15.0) * (0.06 + depth * 0.04) + sin(p.z * 1.6 + uTime * 1.4) * 0.08;
-            vVis *= step(p.y, uGroundY + 0.05) * exp(-depth * 0.46) * 0.34;
+            p.x += sin(aPhase * 15.0) * (0.06 + depth * 0.04) + sin(p.z * 1.6 + uTime * 1.4) * 0.09;
+            vVis *= step(p.y, uGroundY + 0.05) * exp(-depth * 0.28) * smoothstep(5.2, 0.5, depth) * 0.65;
           }
 
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -605,7 +607,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
         Math.cos(angle * 2.5 + t * 6.0) * 0.22 * (1.0 - t * 0.45);
       const y = clamp01(t) * H + CFG.treeBaseY + swagY;
 
-      const baseCone = R * (1.0 - Math.pow(t, 0.93) * 0.92);
+      const baseCone = R * (1.0 - Math.pow(t, 0.88) * 0.89);
       const radialWave = 1.0 + 0.13 * Math.sin(t * 15.0 + phaseSeed) + 0.08 * Math.cos(angle * 2.0 + phaseSeed * 1.2);
       const r = Math.max(0.08, baseCone * 0.99 * radialWave + 0.06);
 

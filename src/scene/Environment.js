@@ -912,15 +912,15 @@ export function createEnvironment(scene, sharedUniforms, textures) {
         float vortexRefl = exp(-dist * 0.062) * uVortexGlow;
         col += vec3(0.10, 0.14, 0.22) * vortexRefl * (0.76 + 0.24 * shimmerTex);
 
-        // 圣诞树底部磨砂柔和暖金、浅粉、冰蓝反射光泽
-        float underTreeX = exp(-(vWorldPos.x * vWorldPos.x) / 18.0);
-        float underTreeZ = exp(-max(0.0, vWorldPos.z) * 0.18) * smoothstep(-8.5, 0.5, vWorldPos.z);
-        float softIceGloss = 0.74 + 0.26 * shimmerTex;
-        vec3 treeIceCool = vec3(0.030, 0.058, 0.112);
-        vec3 treeIceWarm = vec3(0.048, 0.035, 0.022);
-        vec3 treeIceRose = vec3(0.032, 0.018, 0.030);
-        col += (treeIceCool + (treeIceWarm + treeIceRose) * exp(-(vWorldPos.x * vWorldPos.x) / 9.0))
-             * underTreeX * underTreeZ * softIceGloss * uTreeGlow * (1.0 - hillSnow);
+        // 圣诞树底部点亮时水面显著增强的倒影水波光辉（暖香槟金、浅粉、冰蓝倒影波光随树点亮强烈映出）
+        float underTreeX = exp(-(vWorldPos.x * vWorldPos.x) / 28.0);
+        float underTreeZ = exp(-max(0.0, vWorldPos.z) * 0.14) * smoothstep(-10.0, 1.5, vWorldPos.z);
+        float waterRippleSheen = 0.62 + 0.45 * shimmerTex + 0.18 * sin(vWorldPos.z * 2.2 - uTime * 1.8 + n1 * 2.5);
+        vec3 treeIceCool = vec3(0.060, 0.118, 0.225);
+        vec3 treeIceWarm = vec3(0.115, 0.082, 0.036);
+        vec3 treeIceRose = vec3(0.075, 0.040, 0.068);
+        col += (treeIceCool + (treeIceWarm + treeIceRose) * exp(-(vWorldPos.x * vWorldPos.x) / 14.0))
+             * underTreeX * underTreeZ * waterRippleSheen * uTreeGlow * (1.0 - hillSnow);
 
         // 翡翠极光在冰湖上的动态波光倒影
         float auroraBand = smoothstep(2.0, 24.0, abs(vWorldPos.x)) * exp(-abs(vWorldPos.z + 4.0) * 0.045) * (1.0 - hillSnow * 0.7);

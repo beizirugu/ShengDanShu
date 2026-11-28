@@ -15,13 +15,13 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
   const pool = [];
 
   const palettes = [
-    [new THREE.Color('#ffd978'), new THREE.Color('#ff9a38')], // 0: 暖香槟金
-    [new THREE.Color('#ffffff'), new THREE.Color('#9cd4ff')], // 1: 银白冰蓝
-    [new THREE.Color('#ff9ec8'), new THREE.Color('#ffdbe9')], // 2: 柔雾浅樱粉（与树体色调和谐）
-    [new THREE.Color('#66e0ff'), new THREE.Color('#2488ff')], // 3: 冰青宝石蓝
-    [new THREE.Color('#38f5ae'), new THREE.Color('#14b580')], // 4: 薄荷极光绿
-    [new THREE.Color('#dfc0ff'), new THREE.Color('#ff98ce')], // 5: 梦幻粉紫罗兰
-    [new THREE.Color('#fff9de'), new THREE.Color('#ffd87a')]  // 6: 皇室树顶庆典金银
+    [new THREE.Color('#fff29c'), new THREE.Color('#ffd454')], // 0: 明亮浅黄色 / 柠檬香槟金（清晰醒目）
+    [new THREE.Color('#ffffff'), new THREE.Color('#a6dcff')], // 1: 晶亮银白冰蓝
+    [new THREE.Color('#ffa8cf'), new THREE.Color('#ffe5f0')], // 2: 柔雾浅樱粉
+    [new THREE.Color('#6ee8ff'), new THREE.Color('#3098ff')], // 3: 清澈冰青蓝
+    [new THREE.Color('#4afab8'), new THREE.Color('#19c48c')], // 4: 薄荷翡翠绿
+    [new THREE.Color('#e6c8ff'), new THREE.Color('#ffabd8')], // 5: 梦幻淡紫粉
+    [new THREE.Color('#fff6b0'), new THREE.Color('#ffe066')]  // 6: 暖柔浅黄流金
   ];
 
   function createInstance() {
@@ -99,11 +99,11 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
           vec3 pos = uOrigin + aVelocity * disp + uWind * (t * t * 0.25);
           pos.y -= 0.5 * uGrav * t * t;
 
-          float shimmer = mix(1.0, 0.52 + 0.48 * sin(age * 15.0 + aPhase), smoothstep(0.40, 0.96, life));
-          float lifeEnv = smoothstep(0.0, 0.04, age) * pow(1.0 - life, 1.38);
+          float shimmer = mix(1.0, 0.58 + 0.42 * sin(age * 14.0 + aPhase), smoothstep(0.45, 0.96, life));
+          float lifeEnv = smoothstep(0.0, 0.03, age) * pow(1.0 - life, 1.15);
 
-          vColor = aColor * mix(0.45, 1.48, aAlong);
-          vAlpha = lifeEnv * pow(aAlong, 0.72) * shimmer * 0.94;
+          vColor = aColor * mix(0.65, 1.85, aAlong);
+          vAlpha = lifeEnv * pow(aAlong, 0.65) * shimmer * 1.0;
 
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
         }
@@ -185,14 +185,14 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
           vec3 pos = uOrigin + aVelocity * disp + uWind * (age * age * 0.25);
           pos.y -= 0.5 * uGrav * age * age;
 
-          float shimmer = mix(1.0, 0.36 + 0.64 * sin(age * 22.0 + aPhase), smoothstep(0.32, 0.96, life));
-          float lifeEnv = smoothstep(0.0, 0.04, age) * pow(1.0 - life, 1.38);
+          float shimmer = mix(1.0, 0.42 + 0.58 * sin(age * 20.0 + aPhase), smoothstep(0.32, 0.96, life));
+          float lifeEnv = smoothstep(0.0, 0.03, age) * pow(1.0 - life, 1.15);
 
-          vColor = aColor * 1.48;
+          vColor = aColor * 1.72;
           vAlpha = lifeEnv * shimmer;
 
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-          gl_PointSize = aSize * mix(1.0, 0.45, life) * uPixelRatio * (76.0 / max(1.0, -mv.z));
+          gl_PointSize = aSize * mix(1.05, 0.48, life) * uPixelRatio * (86.0 / max(1.0, -mv.z));
           gl_Position = projectionMatrix * mv;
         }
       `,

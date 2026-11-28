@@ -5,42 +5,41 @@
 export const CFG = {
   seed: 20251225,
 
-  // 圣诞树几何参数（饱满丰盈层次 + 10.5 万高密冰晶微粒）
+  // 圣诞树几何参数（更宽展丰满的经典比例 + 10.8 万微粒）
   treeBaseY: -1.55,
   treeHeight: 18.2,
-  treeBaseRadius: 6.9,
-  treeLayers: 11,            // 11 层饱满交叠垂坠松枝，消除中间空洞感
-  treeParticles: 84000,      // 84k 主冠超细腻多层微粒（外金内冰蓝粉）
-  treeInnerParticles: 24000, // 24k 内部深层填充冰蓝浅粉结晶微粒
-  treeCoreWisps: 8500,       // 内部柔光体积云雾粒子
-  treeOrnaments: 380,        // 同色调浅粉珍珠、香槟金球、冰蓝钻饰品
-  fairyLights: 1850,         // 细腻暖香槟金、浅粉、冰蓝闪烁灯珠
-  spiralTurns: 3.85,         // 舒展自然的星尘丝带圈数
+  treeBaseRadius: 8.0,       // 适当加宽底部半径，树形更饱满大气
+  treeLayers: 11,
+  treeParticles: 84000,
+  treeInnerParticles: 24000,
+  treeCoreWisps: 8500,
+  treeOrnaments: 380,
+  fairyLights: 1850,
+  spiralTurns: 3.85,
 
-  // 阶段 1–4 特效规模（全屏范围粒子爆发 + ~5% 随机游离粒子）
+  // 阶段 1–4 特效规模
   stage1Turns: 2.35,
-  explosionRadius: 29.8,
-  upperRingRadius: 29.0,
-  upperRingParticles: 9500,
+  explosionRadius: 21.5,     // 3D 圆柱漩涡半径（立柱高壁可看内侧）
+  upperRingRadius: 25.0,
   vortexMistPuffs: 2400,
   pillarParticles: 6500,
 
   // 环境参数
   groundY: -1.65,
   starCount: 3200,
-  snowCount: 9500,           // 分三层清晰纯净小白雪点（含前景大白雪点 + 中近景中等雪点 + 远景微雪）
-  ambientDustCount: 900,     // 少量缓慢飘落的彩色光尘粒子
+  snowCount: 9500,
+  ambientDustCount: 900,
 
   // 全域多形态真实烟花参数
   fwPoolSize: 28,
-  fwOuterRays: 240,
+  fwOuterRays: 280,
   fwOuterSegs: 14,
-  fwInnerRays: 64,
+  fwInnerRays: 70,
   fwInnerSegs: 8,
 
-  // 从容沉浸式 ~36 秒单镜头编排（放慢节奏看清每处爆发、汇树与自下而上点亮细节）
-  animDuration: 36.0,
-  treeRotSpeed: 0.12,
+  // 前段紧凑 -> 粒子汇树与逐层点亮从容放慢 (~26 秒完整编排后永续盛典)
+  animDuration: 26.0,
+  treeRotSpeed: 0.13,
 
   // 电影级柔和色调映射与节制泛光（保留粉/金/冰蓝细腻层次与高可读性）
   bloomStrength: 0.50,
