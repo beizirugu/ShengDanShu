@@ -28,19 +28,19 @@ export const CFG = {
   // 环境参数
   groundY: -1.65,
   starCount: 3200,
-  snowCount: 14000,          // 大量清晰细腻微小纯白雪点
-  ambientDustCount: 950,     // 少量缓慢飘落的彩色光尘粒子
+  snowCount: 9500,           // 分三层清晰纯净小白雪点（含前景大白雪点 + 中近景中等雪点 + 远景微雪）
+  ambientDustCount: 900,     // 少量缓慢飘落的彩色光尘粒子
 
   // 全域多形态真实烟花参数
-  fwPoolSize: 24,
+  fwPoolSize: 28,
   fwOuterRays: 240,
   fwOuterSegs: 14,
   fwInnerRays: 64,
   fwInnerSegs: 8,
 
-  // 20 秒连续编排与循环
-  animDuration: 20.0,
-  treeRotSpeed: 0.14,
+  // 从容沉浸式 ~36 秒单镜头编排（放慢节奏看清每处爆发、汇树与自下而上点亮细节）
+  animDuration: 36.0,
+  treeRotSpeed: 0.12,
 
   // 电影级柔和色调映射与节制泛光（保留粉/金/冰蓝细腻层次与高可读性）
   bloomStrength: 0.50,

@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { CFG, rnd, clamp01, bindSharedUniforms } from '../config.js';
 
 /**
- * 寒夜漫天细腻微雪（大量清晰小小纯白点）+ 少量缓慢飘落的彩色光尘微粒
+ * 冬夜分层白雪（对标参考视频末尾鲜明纯净的大/中/小纯白圆点雪花）+ 少量彩色飘落光尘粒子
  */
 export function createSnowfall(scene, sharedUniforms, textures) {
   // ----------------------------------------------------------
-  // 1. 14,000 颗清晰锐利小小纯白雪点（采用解析圆点着色器确保遥远景深也能清晰显现）
+  // 1. 9,500 颗分层纯净白雪圆点（涵盖醒目的前景大白点 + 密集立体中小雪点）
   // ----------------------------------------------------------
   const snowCount = CFG.snowCount;
   const sGeo = new THREE.BufferGeometry();
@@ -15,19 +15,45 @@ export function createSnowfall(scene, sharedUniforms, textures) {
   const sSpeeds = new Float32Array(snowCount);
   const sPhases = new Float32Array(snowCount);
   const sAlphas = new Float32Array(snowCount);
+  const sSharp = new Float32Array(snowCount);
 
   for (let i = 0; i < snowCount; i++) {
-    const z = rnd(-24, 33);
-    const zNorm = clamp01((z + 24) / 57);
+    const tierRand = rnd(0, 1);
+    let z, pxSizeBase, fallSpd, alphaBase, edgeSoft;
+
+    if (tierRand < 0.14) {
+      // 近景/中近景醒目大白雪点（参考视频末尾明显飘落的较大白色雪点 7px~16px）
+      z = rnd(-4, 31);
+      const zNorm = clamp01((z + 4) / 35);
+      pxSizeBase = rnd(0.85, 1.55) * (0.75 + 0.55 * zNorm);
+      fallSpd = rnd(1.8, 3.6);
+      alphaBase = rnd(0.68, 0.96);
+      edgeSoft = 0.0; // 柔和圆形散景雪斑外缘
+    } else if (tierRand < 0.52) {
+      // 中景清晰小白雪点（3.5px~7px）
+      z = rnd(-18, 22);
+      pxSizeBase = rnd(0.45, 0.80);
+      fallSpd = rnd(1.5, 3.2);
+      alphaBase = rnd(0.55, 0.90);
+      edgeSoft = 0.5;
+    } else {
+      // 远景细腻雪雾微点（2px~3.8px）
+      z = rnd(-26, 16);
+      pxSizeBase = rnd(0.24, 0.44);
+      fallSpd = rnd(1.1, 2.5);
+      alphaBase = rnd(0.40, 0.78);
+      edgeSoft = 1.0;
+    }
+
     sPos[i * 3]     = rnd(-46, 46);
-    sPos[i * 3 + 1] = rnd(CFG.groundY, 34);
+    sPos[i * 3 + 1] = rnd(CFG.groundY, 35);
     sPos[i * 3 + 2] = z;
 
-    // 微小清晰的白色雪点尺寸，少量近处飘雪略大一点形成柔和层次
-    sSizes[i] = zNorm > 0.86 ? rnd(0.32, 0.50) : rnd(0.20, 0.36);
-    sSpeeds[i] = rnd(1.5, 4.0) * (0.65 + 0.55 * zNorm);
+    sSizes[i] = pxSizeBase;
+    sSpeeds[i] = fallSpd;
     sPhases[i] = rnd(0, Math.PI * 2);
-    sAlphas[i] = (0.55 + 0.45 * rnd(0, 1)) * (0.50 + 0.50 * zNorm);
+    sAlphas[i] = alphaBase;
+    sSharp[i] = edgeSoft;
   }
 
   sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
@@ -35,6 +61,7 @@ export function createSnowfall(scene, sharedUniforms, textures) {
   sGeo.setAttribute('aSpeed', new THREE.BufferAttribute(sSpeeds, 1));
   sGeo.setAttribute('aPhase', new THREE.BufferAttribute(sPhases, 1));
   sGeo.setAttribute('aAlpha', new THREE.BufferAttribute(sAlphas, 1));
+  sGeo.setAttribute('aSharp', new THREE.BufferAttribute(sSharp, 1));
 
   const snowUniforms = {
     uTime: sharedUniforms.uTime,
@@ -50,41 +77,51 @@ export function createSnowfall(scene, sharedUniforms, textures) {
       attribute float aSpeed;
       attribute float aPhase;
       attribute float aAlpha;
+      attribute float aSharp;
 
       uniform float uTime;
       uniform float uPixelRatio;
       uniform float uGroundY;
 
       varying float vAlpha;
+      varying float vSharp;
 
       void main() {
         vec3 p = position;
-        float span = 34.0 - uGroundY;
-        float fallen = mod((34.0 - p.y) + uTime * aSpeed, span);
-        p.y = 34.0 - fallen;
+        float span = 35.0 - uGroundY;
+        float fallen = mod((35.0 - p.y) + uTime * aSpeed, span);
+        p.y = 35.0 - fallen;
 
-        // 柔和多向湍流横风
-        p.x += sin(uTime * (0.48 + fract(aPhase) * 0.45) + aPhase) * 1.65
-             + cos(uTime * 0.25 + aPhase * 2.3) * 0.65;
-        p.z += cos(uTime * 0.38 + aPhase * 0.8) * 0.9;
+        p.x += sin(uTime * (0.45 + fract(aPhase) * 0.42) + aPhase) * (1.4 + aSize * 0.5)
+             + cos(uTime * 0.24 + aPhase * 2.1) * 0.6;
+        p.z += cos(uTime * 0.36 + aPhase * 0.8) * 0.85;
 
-        float groundFade = smoothstep(uGroundY, uGroundY + 1.2, p.y);
-        vAlpha = aAlpha * groundFade;
-
+        // 接近冰面平滑消失，近镜头防止贴脸过大阻塞视口
+        float groundFade = smoothstep(uGroundY, uGroundY + 1.4, p.y);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = clamp(aSize * uPixelRatio * (88.0 / max(1.0, -mv.z)), 1.7, 4.4);
+        float nearFade = smoothstep(2.0, 7.0, -mv.z);
+        vAlpha = aAlpha * groundFade * nearFade;
+        vSharp = aSharp;
+
+        float rawPt = aSize * uPixelRatio * (135.0 / max(2.5, -mv.z));
+        gl_PointSize = clamp(rawPt, 1.8, 17.5);
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
       uniform float uIntensity;
       varying float vAlpha;
+      varying float vSharp;
       void main() {
         float d = length(gl_PointCoord - 0.5);
-        // 清晰小小白点核心 + 极轻外缘柔化，避免被贴图二次稀释丢失亮度
-        float dotShape = smoothstep(0.50, 0.14, d);
-        float a = dotShape * vAlpha * uIntensity * 0.95;
-        if (a < 0.01) discard;
+        // 大白点拥有纯净软边缘，小雪点拥有更凝实的核心
+        float innerStop = mix(0.20, 0.14, vSharp);
+        float outerStop = mix(0.49, 0.50, vSharp);
+        float dotShape = smoothstep(outerStop, innerStop, d);
+        dotShape = pow(dotShape, mix(1.35, 1.0, vSharp));
+
+        float a = dotShape * vAlpha * uIntensity * 0.94;
+        if (a < 0.008) discard;
         gl_FragColor = vec4(vec3(0.97, 0.99, 1.0), a);
       }
     `,
@@ -94,11 +131,12 @@ export function createSnowfall(scene, sharedUniforms, textures) {
   }), snowUniforms);
 
   const snowPts = new THREE.Points(sGeo, snowMat);
+  snowPts.frustumCulled = false;
   snowPts.renderOrder = 7;
   scene.add(snowPts);
 
   // ----------------------------------------------------------
-  // 2. 950 颗缓慢飘落的柔和彩色光尘微粒（暖金、浅粉、冰蓝浪漫点缀）
+  // 2. 900 颗缓慢飘落的柔和彩色光尘粒子（暖金、浅粉、冰蓝浪漫氛围点缀）
   // ----------------------------------------------------------
   const dCount = CFG.ambientDustCount;
   const dGeo = new THREE.BufferGeometry();
@@ -122,7 +160,7 @@ export function createSnowfall(scene, sharedUniforms, textures) {
     dCol[i * 3] = c.r; dCol[i * 3 + 1] = c.g; dCol[i * 3 + 2] = c.b;
     dSize[i] = rnd(0.24, 0.54);
     dPhase[i] = rnd(0, Math.PI * 2);
-    dSpd[i] = rnd(0.42, 1.10);
+    dSpd[i] = rnd(0.42, 1.05);
   }
 
   dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
@@ -179,6 +217,7 @@ export function createSnowfall(scene, sharedUniforms, textures) {
   }), snowUniforms);
 
   const dustPts = new THREE.Points(dGeo, dustMat);
+  dustPts.frustumCulled = false;
   dustPts.renderOrder = 7;
   scene.add(dustPts);
 

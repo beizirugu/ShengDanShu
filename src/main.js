@@ -102,44 +102,42 @@ const snow = createSnowfall(scene, sharedUniforms, textures);
 const greeting = createHandwritingText(scene, sharedUniforms, textures);
 
 // ============================================================
-// 全域高空真实火箭烟花时序编排（多弹型 + 纵深错落 + 非对称全域天空绽放）
+// 从容 36 秒节奏的烟花编排（全树约 20.4s 点亮后树顶放烟花，21.6s 起全域持续盛放）
 // [触发秒数, burstX, burstY, burstZ, 配色索引, 缩放, opts]
 // ============================================================
 const apexY = CFG.treeBaseY + CFG.treeHeight + 0.55;
 const fireworkSchedule = [
-  // 全树点亮抵达树尖，火箭直射高出树顶星冠清晰绽放（避免和树尖强光黏连成白团）
-  [7.68,   0.0,  apexY + 2.35,  0.0,  6, 1.02, { climbDur: 0.25, launchX: 0, launchY: apexY - 0.1, launchZ: 0, shellType: 1 }],
-  [8.02,  -1.8,  apexY + 2.85, -2.5,  2, 0.86, { climbDur: 0.24, launchX: 0, launchY: apexY + 0.2, launchZ: 0, shellType: 3 }],
+  // 全树点亮抵达树尖 -> 火箭直冲树冠正上方绚丽绽放
+  [20.20,   0.0,  apexY + 2.40,  0.0,  6, 1.04, { climbDur: 0.30, launchX: 0, launchY: apexY - 0.1, launchZ: 0, shellType: 1 }],
+  [20.68,  -1.6,  apexY + 2.90, -2.5,  2, 0.88, { climbDur: 0.28, launchX: 0, launchY: apexY + 0.2, launchZ: 0, shellType: 3 }],
 
-  // 庆典启动：全视野纵深多点升空（涵盖远景山谷升空、高位极光区、斜角双环与垂柳烟花）
-  [8.55, -18.5, 17.5, -24.0, 2, 1.15, { climbDur: 0.72, launchX: -22.0, shellType: 0 }], // 远左樱粉牡丹
-  [8.85,  15.2, 20.5, -18.0, 0, 1.18, { climbDur: 0.68, launchX:  17.5, shellType: 1 }], // 右高流金垂柳
-  [9.40,  -8.4, 21.8, -32.0, 1, 1.25, { climbDur: 0.78, launchX:  -6.5, shellType: 2 }], // 树左上方远空银蓝双环
-  [10.1,  22.5, 13.8, -14.0, 4, 1.02, { climbDur: 0.60, launchX:  24.0, shellType: 3 }], // 右偏外极光绿星雨
-  [10.8, -24.5, 13.2, -16.0, 0, 1.06, { climbDur: 0.62, launchX: -26.0, shellType: 1 }], // 远外左垂柳
-  [11.4,   9.6, 22.0, -34.0, 5, 1.26, { climbDur: 0.76, launchX:  11.0, shellType: 0 }], // 右上方高空浅紫粉牡丹
-  [12.2, -14.0, 18.8, -22.0, 3, 1.14, { climbDur: 0.68, launchX: -12.5, shellType: 2 }], // 左高冰青双环
-  [13.0,  18.8, 16.4, -26.0, 2, 1.16, { climbDur: 0.66, launchX:  20.5, shellType: 3 }], // 右远粉紫星雨
-  [13.8,  -5.5, 22.8, -38.0, 0, 1.32, { climbDur: 0.80, launchX:  -4.0, shellType: 1 }], // 树偏左极高远处盛大金柳
-  [14.7,  13.2, 19.2, -18.0, 1, 1.10, { climbDur: 0.64, launchX:  15.0, shellType: 0 }], // 右中银白牡丹
-  [15.6, -21.0, 16.0, -28.0, 4, 1.18, { climbDur: 0.70, launchX: -19.5, shellType: 1 }], // 左远翡翠垂柳
-  [16.5,   6.8, 22.5, -36.0, 2, 1.28, { climbDur: 0.78, launchX:   8.2, shellType: 2 }], // 右偏中极高浅粉双环
-  [17.5, -11.5, 14.8, -15.0, 5, 1.05, { climbDur: 0.60, launchX: -13.0, shellType: 3 }], // 左低粉紫星雨
-  [18.3,  23.5, 15.6, -22.0, 0, 1.14, { climbDur: 0.66, launchX:  25.0, shellType: 0 }], // 远右暖金牡丹
-  [19.2, -16.8, 19.8, -26.0, 1, 1.22, { climbDur: 0.72, launchX: -15.0, shellType: 1 }]  // 左高银冰垂柳
+  // 全域天空多点火箭升空与丰富弹型交错
+  [21.60, -18.5, 17.8, -24.0, 2, 1.15, { climbDur: 0.78, launchX: -22.0, shellType: 0 }],
+  [22.25,  15.6, 20.5, -18.0, 0, 1.18, { climbDur: 0.74, launchX:  17.5, shellType: 1 }],
+  [23.20,  -8.4, 22.0, -32.0, 1, 1.25, { climbDur: 0.82, launchX:  -6.5, shellType: 2 }],
+  [24.30,  22.5, 14.2, -14.0, 4, 1.04, { climbDur: 0.68, launchX:  24.0, shellType: 3 }],
+  [25.35, -24.5, 13.6, -16.0, 0, 1.08, { climbDur: 0.68, launchX: -26.0, shellType: 1 }],
+  [26.50,   9.6, 22.2, -34.0, 5, 1.26, { climbDur: 0.80, launchX:  11.0, shellType: 0 }],
+  [27.70, -14.0, 18.8, -22.0, 3, 1.14, { climbDur: 0.72, launchX: -12.5, shellType: 2 }],
+  [28.90,  18.8, 16.8, -26.0, 2, 1.16, { climbDur: 0.70, launchX:  20.5, shellType: 3 }],
+  [30.10,  -5.5, 22.8, -38.0, 0, 1.32, { climbDur: 0.85, launchX:  -4.0, shellType: 1 }],
+  [31.40,  13.2, 19.2, -18.0, 1, 1.12, { climbDur: 0.68, launchX:  15.0, shellType: 0 }],
+  [32.60, -21.0, 16.2, -28.0, 4, 1.18, { climbDur: 0.74, launchX: -19.5, shellType: 1 }],
+  [33.80,   6.8, 22.5, -36.0, 2, 1.28, { climbDur: 0.82, launchX:   8.2, shellType: 2 }],
+  [35.00, -12.5, 15.2, -16.0, 5, 1.08, { climbDur: 0.66, launchX: -14.0, shellType: 3 }]
 ];
 
 let startTime = -1;
 let prevTimestamp = 0;
 let globalTime = 0;
 let nextFwIdx = 0;
-let loopFwTimer = 0.65;
+let loopFwTimer = 0.75;
 
 function resetTimeline() {
   startTime = -1;
   globalTime = 0;
   nextFwIdx = 0;
-  loopFwTimer = 0.65;
+  loopFwTimer = 0.75;
 
   camera.fov = BASE_FOV;
   camera.updateProjectionMatrix();
@@ -183,8 +181,8 @@ function resetTimeline() {
 
   env.groundUniforms.uTreeGlow.value = 0;
   env.groundUniforms.uVortexGlow.value = 0;
-  sharedUniforms.uAuroraIntensity.value = 0.03;
-  snow.snowUniforms.uIntensity.value = 0.14;
+  sharedUniforms.uAuroraIntensity.value = 0.04;
+  snow.snowUniforms.uIntensity.value = 0.16;
 
   fireworks.resetAll();
   greeting.reset();
@@ -193,7 +191,7 @@ function resetTimeline() {
 document.getElementById('replay').addEventListener('click', resetTimeline);
 
 // ============================================================
-// 20 秒电影级连贯运镜与视觉主循环
+// 从容细腻一镜到底主动画循环 (~36 秒诞生历程 + 无限盛典循环)
 // ============================================================
 function animate(timestamp) {
   requestAnimationFrame(animate);
@@ -212,7 +210,7 @@ function animate(timestamp) {
   sharedUniforms.uTime.value = T;
 
   // ----------------------------------------------------------
-  // 阶段 1 (0.0s – 2.65s)：近景光球螺旋攀升与镜头追踪
+  // 阶段 1 (0.0s – 4.65s)：近景能量光球唤醒，缓慢螺旋上升并洒下星尘
   // ----------------------------------------------------------
   let orbPoint = fx.stage1Curve.getPointAt(1.0);
   let camX = 0;
@@ -222,9 +220,9 @@ function animate(timestamp) {
   let lookY = 13.8;
   let lookZ = 0;
 
-  if (T < 2.65) {
-    const ignite = smoothPhase(T, 0.0, 0.34);
-    const climbRaw = linearPhase(T, 0.34, 2.62);
+  if (T < 4.65) {
+    const ignite = smoothPhase(T, 0.0, 0.65);
+    const climbRaw = linearPhase(T, 0.65, 4.60);
     const climbP = easeInOutCubic(climbRaw);
 
     orbPoint = fx.stage1Curve.getPointAt(clamp01(climbP));
@@ -232,13 +230,13 @@ function animate(timestamp) {
 
     fx.orbFlareUniforms.uAlpha.value = ignite;
     fx.orbFlareUniforms.uOrbScale.value = mixNum(1.30, 0.86, climbP);
-    fx.orbFlareUniforms.uFlareAlpha.value = smoothPhase(T, 0.02, 0.34) * (1.0 - smoothPhase(T, 1.9, 2.62));
+    fx.orbFlareUniforms.uFlareAlpha.value = smoothPhase(T, 0.04, 0.65) * (1.0 - smoothPhase(T, 3.4, 4.60));
 
     fx.stage1LineUniforms.uHead.value = climbP;
-    fx.stage1LineUniforms.uAlpha.value = smoothPhase(T, 0.24, 0.52);
+    fx.stage1LineUniforms.uAlpha.value = smoothPhase(T, 0.45, 0.90);
 
-    if (T > 0.34) {
-      fx.emitStage1Dust(orbPoint.x, orbPoint.y, orbPoint.z, 15, 0.26);
+    if (T > 0.65) {
+      fx.emitStage1Dust(orbPoint.x, orbPoint.y, orbPoint.z, 12, 0.25);
     }
 
     camX = orbPoint.x * 0.56;
@@ -248,93 +246,89 @@ function animate(timestamp) {
     lookY = Math.max(-0.35, orbPoint.y * 0.88);
     lookZ = orbPoint.z * 0.40;
   } else {
-    const apexFade = 1.0 - smoothPhase(T, 2.65, 3.30);
+    const apexFade = 1.0 - smoothPhase(T, 4.65, 5.80);
     fx.orbMesh.position.set(0, CFG.treeBaseY + CFG.treeHeight + 0.25, 0);
     fx.orbFlareUniforms.uAlpha.value = apexFade;
     fx.orbFlareUniforms.uFlareAlpha.value = 0;
     fx.stage1LineUniforms.uHead.value = 1.0;
-    fx.stage1LineUniforms.uAlpha.value = 1.0 - smoothPhase(T, 2.65, 3.35);
+    fx.stage1LineUniforms.uAlpha.value = 1.0 - smoothPhase(T, 4.65, 6.00);
   }
 
   // ----------------------------------------------------------
-  // 全片摄影机运镜编排：
-  // 1) 2.65s–4.10s：爆炸后强力后撤运镜（25.5 -> ~47.0 + FOV呼吸）
-  // 2) 4.10s–8.35s：粒子汇树及点亮全程摇臂环绕推拉镜头运动（扫掠左弧低仰推近 -> 随光浪爬升右摇归位）
-  // 3) 8.35s+：柔和宏大电影空气呼吸缓漂 + 轻鼠标视差
+  // 全片舒缓从容运镜：
+  // 1) 4.65s – 9.20s：爆炸后强力后撤运镜（从 25.5 从容后退至 ~47.0，完整看清全屏星云与约 5% 乱跑粒子）
+  // 2) 9.20s – 21.0s：粒子聚树及长达 6 秒自下而上点亮期间，镜头环绕弧线推进细赏枝叶细节
+  // 3) 21.0s+：柔和宏大空气感呼吸微移，无缝永续循环
   // ----------------------------------------------------------
   const targetCamZ = getTargetCamZ();
   let desiredFov = BASE_FOV;
 
-  if (T >= 2.65 && T < 4.10) {
-    // 爆炸强力后撤期
-    const recoilT = linearPhase(T, 2.65, 3.60);
-    const recoilBack = 1.0 - Math.pow(1.0 - recoilT, 4);
+  if (T >= 4.65 && T < 9.20) {
+    // 爆炸后从容后撤运镜
+    const recoilT = linearPhase(T, 4.65, 6.35);
+    const recoilBack = 1.0 - Math.pow(1.0 - recoilT, 3.6);
     const apexCamZ = 25.5;
-    const peakRecoilZ = targetCamZ + 6.8;
+    const peakRecoilZ = targetCamZ + 7.0;
     camZ = mixNum(apexCamZ, peakRecoilZ, recoilBack);
 
-    const dropProgress = smoothPhase(T, 2.65, 4.05);
-    camX = 0;
-    camY = mixNum(12.2, 7.6, dropProgress);
+    const dropProgress = smoothPhase(T, 4.65, 7.20);
+    camX = Math.sin(smoothPhase(T, 6.5, 9.2) * Math.PI * 0.5) * -2.2;
+    camY = mixNum(12.2, 7.8, dropProgress);
     lookX = 0;
     lookY = mixNum(13.8, 6.2, dropProgress);
     lookZ = 0;
 
-    if (T < 3.15) {
-      const sh = 1.0 - linearPhase(T, 2.65, 3.15);
-      camX += Math.sin(T * 46.0) * 0.14 * sh;
-      camY += Math.cos(T * 52.0) * 0.10 * sh;
+    if (T < 5.35) {
+      const sh = 1.0 - linearPhase(T, 4.65, 5.35);
+      camX += Math.sin(T * 42.0) * 0.14 * sh;
+      camY += Math.cos(T * 48.0) * 0.10 * sh;
     }
-    const pulseEnv = smoothPhase(T, 2.65, 3.05) * (1.0 - linearPhase(T, 3.30, 4.10) * 0.5);
+    const pulseEnv = smoothPhase(T, 4.65, 5.25) * (1.0 - linearPhase(T, 5.60, 9.20) * 0.45);
     desiredFov = BASE_FOV + pulseEnv * 5.6;
-  } else if (T >= 4.10 && T < 8.40) {
-    // 汇集成树 & 自下而上点亮期间：大电影感摇臂弧线运镜
-    const pGather = smoothPhase(T, 4.10, 6.00); // 4.1s->6.0s 汇成树阶段：左弧推近微仰
-    const pLight  = smoothPhase(T, 6.00, 8.40); // 6.0s->8.4s 点亮阶段：从左下绕正前方滑向右侧再优雅归位
-
-    if (T < 6.00) {
-      // 左侧绕树弧线推近并压低机位仰望成形树体
-      camX = Math.sin(pGather * Math.PI * 0.65) * -8.6;
-      camY = mixNum(7.6, 3.8, pGather);
-      camZ = mixNum(targetCamZ + 6.8, targetCamZ - 5.2, pGather);
+  } else if (T >= 9.20 && T < 21.2) {
+    // 汇集成树 (9.2s -> 14.3s) & 自下而上点亮 (14.3s -> 20.5s)：充裕优雅的电影级弧线推进
+    if (T < 14.30) {
+      const pGather = smoothPhase(T, 9.20, 14.30);
+      camX = mixNum(-2.2, -6.4, Math.sin(pGather * Math.PI * 0.72));
+      camY = mixNum(7.8, 4.2, pGather);
+      camZ = mixNum(targetCamZ + 7.0, targetCamZ - 5.4, pGather);
       lookX = 0;
-      lookY = mixNum(6.2, 7.6, pGather);
+      lookY = mixNum(6.2, 7.8, pGather);
       lookZ = 0;
-      desiredFov = mixNum(BASE_FOV + 2.8, BASE_FOV - 2.0, pGather);
+      desiredFov = mixNum(BASE_FOV + 3.0, BASE_FOV - 2.0, pGather);
     } else {
-      // 随着光浪自下而上点亮，镜头从左下跨过中景轻摇至微偏右再稳落全景
-      const arcAngle = mixNum(-0.26, 0.0, easeInOutQuint(pLight)) + Math.sin(pLight * Math.PI) * 0.16;
-      const orbitR = mixNum(targetCamZ - 5.2, targetCamZ, easeInOutCubic(pLight));
-      camX = Math.sin(arcAngle) * orbitR;
-      camZ = Math.cos(arcAngle) * orbitR;
-      camY = mixNum(3.8, BASE_CAM_Y, easeInOutCubic(pLight)) + Math.sin(pLight * Math.PI) * 1.4;
+      const pLight = smoothPhase(T, 14.30, 21.20);
+      const startX = -6.4 * Math.sin(Math.PI * 0.72);
+      const arcSweep = mixNum(startX, 0.0, easeInOutQuint(pLight)) + Math.sin(pLight * Math.PI) * 5.8;
+      camX = arcSweep;
+      camZ = mixNum(targetCamZ - 5.4, targetCamZ, easeInOutCubic(pLight));
+      camY = mixNum(4.2, BASE_CAM_Y, easeInOutCubic(pLight)) + Math.sin(pLight * Math.PI) * 1.4;
       lookX = 0;
-      lookY = mixNum(7.6, BASE_CAM_Y, pLight);
+      lookY = mixNum(7.8, BASE_CAM_Y, pLight);
       lookZ = 0;
       desiredFov = mixNum(BASE_FOV - 2.0, BASE_FOV, pLight);
     }
-  } else if (T >= 8.40) {
-    // 盛典期间极柔和的呼吸漂浮运镜（告别死锁）+ 鼠标轻微视差
-    const settleP = smoothPhase(T, 8.40, 10.2);
-    const driftT = T - 8.40;
-    const breathX = Math.sin(driftT * 0.25) * 1.65 * settleP;
-    const breathY = Math.cos(driftT * 0.21) * 0.35 * settleP;
-    const breathZ = Math.sin(driftT * 0.18) * 1.20 * settleP;
+  } else if (T >= 21.20) {
+    const settleP = smoothPhase(T, 21.20, 24.0);
+    const driftT = T - 21.20;
+    const breathX = Math.sin(driftT * 0.22) * 1.65 * settleP;
+    const breathY = Math.cos(driftT * 0.18) * 0.35 * settleP;
+    const breathZ = Math.sin(driftT * 0.16) * 1.25 * settleP;
 
     camX = breathX + mouseX * 0.90;
     camY = BASE_CAM_Y + breathY - mouseY * 0.38;
     camZ = targetCamZ + breathZ;
-    lookX = breathX * 0.15;
+    lookX = breathX * 0.14;
     lookY = BASE_CAM_Y;
     lookZ = 0;
   }
 
   if (Math.abs(camera.fov - desiredFov) > 0.01) {
-    camera.fov += (desiredFov - camera.fov) * 0.16;
+    camera.fov += (desiredFov - camera.fov) * 0.12;
     camera.updateProjectionMatrix();
   }
 
-  const camLerp = T < 2.65 ? 0.16 : (T < 4.10 ? 0.14 : 0.09);
+  const camLerp = T < 4.65 ? 0.14 : (T < 9.20 ? 0.10 : 0.065);
   camera.position.x += (camX - camera.position.x) * camLerp;
   camera.position.y += (camY - camera.position.y) * camLerp;
   camera.position.z += (camZ - camera.position.z) * camLerp;
@@ -344,31 +338,31 @@ function animate(timestamp) {
   camera.lookAt(currentLookAt);
 
   // ----------------------------------------------------------
-  // 阶段 2 (2.65s – 4.70s)：全屏级粒子爆炸（高空粒子环 + 地面银河星云漩涡）
+  // 阶段 2 (4.65s – 9.6s)：慢节奏细赏全屏爆炸、星环漫展与银河漩涡
   // ----------------------------------------------------------
-  if (T >= 2.65 && T < 4.55) {
-    if (T < 3.60) {
-      const ex = easeOutCubic((T - 2.65) / 0.90);
+  if (T >= 4.65 && T < 9.20) {
+    if (T < 7.20) {
+      const ex = easeOutCubic((T - 4.65) / 1.95);
       fx.upperRingUniforms.uScale.value = 1.0 + ex * (CFG.upperRingRadius - 1.0);
-      fx.upperRingUniforms.uAlpha.value = smoothPhase(T, 2.65, 2.98) * 0.98;
+      fx.upperRingUniforms.uAlpha.value = smoothPhase(T, 4.65, 5.45) * 0.98;
     } else {
-      const ret = smoothPhase(T, 3.60, 4.50);
-      fx.upperRingUniforms.uScale.value = CFG.upperRingRadius * (1.0 - ret * 0.56);
+      const ret = smoothPhase(T, 7.20, 9.15);
+      fx.upperRingUniforms.uScale.value = CFG.upperRingRadius * (1.0 - ret * 0.58);
       fx.upperRingUniforms.uAlpha.value = (1.0 - ret) * 0.98;
     }
-    fx.upperRingPoints.rotation.y += dt * 0.34;
+    fx.upperRingPoints.rotation.y += dt * 0.24;
   } else {
     fx.upperRingUniforms.uAlpha.value = 0;
   }
 
   // ----------------------------------------------------------
-  // 阶段 2 -> 3a -> 3b：全屏爆炸 -> 向心聚雾 -> 先汇树（约5%乱跑游离）-> 再从下而上点亮
+  // 阶段 2 -> 3a -> 3b：爆发(4.65–7.2s) -> 聚雾(7.2–10.0s) -> 升腾汇树(9.8–14.3s) -> 自下而上点亮(14.3–20.4s)
   // ----------------------------------------------------------
-  const vortexExpand = smoothPhase(T, 2.65, 3.55);
-  const vortexCondense = smoothPhase(T, 3.60, 4.65);
-  const pillarLift = smoothPhase(T, 4.60, 5.35);
-  const gatherTree = smoothPhase(T, 4.95, 5.95);
-  const lightSweep = smoothPhase(T, 5.95, 7.95);
+  const vortexExpand   = smoothPhase(T, 4.65, 6.75);
+  const vortexCondense = smoothPhase(T, 7.20, 9.95);
+  const pillarLift     = smoothPhase(T, 9.70, 12.10);
+  const gatherTree     = smoothPhase(T, 10.60, 14.30); // 到 14.3s 完整汇集成树，留足视野细看
+  const lightSweep     = smoothPhase(T, 14.30, 20.40); // 整整 6.1 秒缓慢自下而上逐层点亮全树！
 
   tree.treeUniforms.uVortexExpand.value = vortexExpand;
   tree.treeUniforms.uVortexCondense.value = vortexCondense;
@@ -376,113 +370,114 @@ function animate(timestamp) {
   tree.treeUniforms.uGatherTree.value = gatherTree;
   tree.treeUniforms.uLightSweep.value = lightSweep;
 
-  const spinRate = (1.0 - gatherTree) * (3.5 * (1.0 - vortexCondense * 0.58) * smoothPhase(T, 2.65, 2.98) + 0.45 * pillarLift);
+  const spinRate = (1.0 - gatherTree) * (2.6 * (1.0 - vortexCondense * 0.56) * smoothPhase(T, 4.65, 5.45) + 0.38 * pillarLift);
   tree.treeUniforms.uVortexSpin.value += dt * spinRate;
-  tree.treeUniforms.uAlpha.value = smoothPhase(T, 2.65, 3.15) * 0.98;
+  tree.treeUniforms.uAlpha.value = smoothPhase(T, 4.65, 5.75) * 0.98;
 
-  if (T >= 2.65 && T < 5.50) {
+  if (T >= 4.65 && T < 11.80) {
     fx.vortexMistUniforms.uScale.value = mixNum(0.08, 1.0, vortexExpand) * mixNum(1.0, 0.36, vortexCondense);
-    fx.vortexMistUniforms.uSpin.value = tree.treeUniforms.uVortexSpin.value * 0.85;
-    fx.vortexMistUniforms.uAlpha.value = smoothPhase(T, 2.65, 3.10) * (1.0 - smoothPhase(T, 4.65, 5.45));
+    fx.vortexMistUniforms.uSpin.value = tree.treeUniforms.uVortexSpin.value * 0.82;
+    fx.vortexMistUniforms.uAlpha.value = smoothPhase(T, 4.65, 5.50) * (1.0 - smoothPhase(T, 9.60, 11.70));
   } else {
     fx.vortexMistUniforms.uAlpha.value = 0;
   }
 
-  env.groundUniforms.uVortexGlow.value = smoothPhase(T, 2.65, 3.25) * (1.0 - smoothPhase(T, 4.65, 5.65));
+  env.groundUniforms.uVortexGlow.value = smoothPhase(T, 4.65, 5.80) * (1.0 - smoothPhase(T, 9.60, 12.0));
 
-  if (T >= 4.60 && T < 6.45) {
+  if (T >= 9.60 && T < 14.80) {
     fx.pillarUniforms.uLift.value = pillarLift;
-    fx.pillarUniforms.uAlpha.value = smoothPhase(T, 4.60, 5.05) * (1.0 - smoothPhase(T, 5.55, 6.40));
+    fx.pillarUniforms.uAlpha.value = smoothPhase(T, 9.60, 10.60) * (1.0 - smoothPhase(T, 12.60, 14.70));
   } else {
     fx.pillarUniforms.uAlpha.value = 0;
   }
 
-  if (T >= 5.95 && T < 8.10) {
+  if (T >= 14.30 && T < 20.65) {
     fx.sweepWaveUniforms.uProgress.value = lightSweep;
-    fx.sweepWaveUniforms.uAlpha.value = smoothPhase(T, 5.95, 6.20) * (1.0 - smoothPhase(T, 7.75, 8.10));
-    if (T < 7.92) {
+    fx.sweepWaveUniforms.uAlpha.value = smoothPhase(T, 14.30, 14.95) * (1.0 - smoothPhase(T, 19.90, 20.65));
+    if (T < 20.30) {
       const waveR = CFG.treeBaseRadius * (1.0 - Math.pow(lightSweep, 0.94) * 0.92) + 0.15;
       const waveY = CFG.treeBaseY + lightSweep * CFG.treeHeight;
-      const ang = T * 14.0;
-      fx.emitStage1Dust(waveR * Math.cos(ang), waveY, waveR * Math.sin(ang), 5, 0.35);
-      fx.emitStage1Dust(-waveR * Math.cos(ang), waveY, -waveR * Math.sin(ang), 5, 0.35);
+      const ang = T * 9.5;
+      fx.emitStage1Dust(waveR * Math.cos(ang), waveY, waveR * Math.sin(ang), 4, 0.32);
+      fx.emitStage1Dust(-waveR * Math.cos(ang), waveY, -waveR * Math.sin(ang), 4, 0.32);
     }
   } else {
     fx.sweepWaveUniforms.uAlpha.value = 0;
   }
   fx.updateStage1Dust(dt);
 
-  // 彩灯、立体浅粉/金装饰球、星尘丝带同步从下往上点亮
+  // 彩灯、立体浅粉/金装饰球、丝带随 6 秒点亮浪潮同步自下而上依次点亮
   tree.fairyUniforms.uSweep.value = lightSweep;
-  tree.fairyUniforms.uAlpha.value = smoothPhase(T, 5.95, 6.40);
+  tree.fairyUniforms.uAlpha.value = smoothPhase(T, 14.30, 15.20);
   tree.ornamentMat.uniforms.uSweep.value = lightSweep;
-  tree.ornamentMat.uniforms.uAlpha.value = smoothPhase(T, 5.95, 6.40);
+  tree.ornamentMat.uniforms.uAlpha.value = smoothPhase(T, 14.30, 15.20);
 
-  tree.ribbonUniforms.uPreOutline.value = smoothPhase(T, 5.25, 5.95);
+  tree.ribbonUniforms.uPreOutline.value = smoothPhase(T, 12.20, 14.20);
   tree.ribbonUniforms.uProgress.value = lightSweep;
-  tree.ribbonUniforms.uAlpha.value = smoothPhase(T, 5.25, 5.95) * 0.92;
+  tree.ribbonUniforms.uAlpha.value = smoothPhase(T, 12.20, 14.20) * 0.92;
 
-  if (T >= 7.35) {
-    const rotRamp = smoothPhase(T, 7.35, 8.35);
+  if (T >= 18.80) {
+    const rotRamp = smoothPhase(T, 18.80, 21.50);
     tree.treeGroup.rotation.y += dt * CFG.treeRotSpeed * rotRamp;
     tree.reflectionGroup.rotation.y = tree.treeGroup.rotation.y;
   }
 
   // ----------------------------------------------------------
-  // 阶段 4 (7.80s – 9.10s)：全树点亮顶冠爆发
+  // 阶段 4 (20.25s – 23.0s)：光浪登顶，星冠闪耀，冲击光环散开，树顶皇室烟花爆发
   // ----------------------------------------------------------
-  if (T >= 7.82) {
-    fx.starUniforms.uAlpha.value = smoothPhase(T, 7.82, 8.12);
-    fx.starUniforms.uBurstBoost.value = smoothPhase(T, 7.82, 8.00) * (1.0 - smoothPhase(T, 8.06, 8.60));
+  if (T >= 20.25) {
+    fx.starUniforms.uAlpha.value = smoothPhase(T, 20.25, 20.90);
+    fx.starUniforms.uBurstBoost.value = smoothPhase(T, 20.25, 20.60) * (1.0 - smoothPhase(T, 20.80, 22.10));
   } else {
     fx.starUniforms.uAlpha.value = 0;
     fx.starUniforms.uBurstBoost.value = 0;
   }
 
-  if (T >= 7.85 && T < 8.85) {
-    const sp = easeOutCubic((T - 7.85) / 0.92);
+  if (T >= 20.30 && T < 22.30) {
+    const sp = easeOutCubic((T - 20.30) / 1.75);
     fx.shockRingUniforms.uInnerFade.value = sp;
-    fx.shockRingUniforms.uAlpha.value = smoothPhase(T, 7.85, 7.98) * (1.0 - smoothPhase(T, 8.16, 8.85)) * 0.48;
+    fx.shockRingUniforms.uAlpha.value = smoothPhase(T, 20.30, 20.60) * (1.0 - smoothPhase(T, 21.10, 22.30)) * 0.48;
   } else {
     fx.shockRingUniforms.uAlpha.value = 0;
   }
 
-  env.groundUniforms.uTreeGlow.value = smoothPhase(T, 5.90, 7.95);
+  env.groundUniforms.uTreeGlow.value = smoothPhase(T, 14.20, 20.40);
 
   // ----------------------------------------------------------
-  // 阶段 5–6 (9.0s – 20.0s+)：弯曲 S 型极光、海量微雪点+少量彩尘、手写祝福、全域高空火箭烟花
+  // 阶段 5–6 (21.5s – 36.0s+)：极光、漫天白雪圆点+彩尘、手写祝福与全域烟花盛典
   // ----------------------------------------------------------
   let auroraInt = 0.04;
-  if (T < 3.8) {
-    auroraInt = 0.03 + 0.09 * smoothPhase(T, 1.5, 3.8);
-  } else if (T < 9.0) {
-    auroraInt = 0.12 + 0.78 * smoothPhase(T, 3.8, 9.0);
+  if (T < 8.5) {
+    auroraInt = 0.04 + 0.14 * smoothPhase(T, 2.5, 8.5);
+  } else if (T < 21.0) {
+    auroraInt = 0.18 + 0.74 * smoothPhase(T, 8.5, 21.0);
   } else {
-    auroraInt = 0.90 + 0.12 * Math.sin(T * 0.45);
+    auroraInt = 0.92 + 0.12 * Math.sin(T * 0.45);
   }
   sharedUniforms.uAuroraIntensity.value = auroraInt;
 
-  let snowInt = 0.14;
-  if (T < 6.0) {
-    snowInt = 0.12 + 0.12 * smoothPhase(T, 0.0, 6.0);
-  } else if (T < 10.5) {
-    snowInt = 0.24 + 0.76 * smoothPhase(T, 6.0, 10.5);
+  // 雪花密度：全程存在，自 14s 起逐步加深到 22s 满天大中小纯白雪点飘落，且永久维持不再消失
+  let snowInt = 0.16;
+  if (T < 14.0) {
+    snowInt = 0.16 + 0.22 * smoothPhase(T, 0.0, 14.0);
+  } else if (T < 22.0) {
+    snowInt = 0.38 + 0.62 * smoothPhase(T, 14.0, 22.0);
   } else {
     snowInt = 1.0;
   }
   snow.snowUniforms.uIntensity.value = snowInt;
 
-  if (T >= 8.95) {
-    const writeP = linearPhase(T, 8.95, 12.45);
+  if (T >= 22.00) {
+    const writeP = linearPhase(T, 22.00, 28.40);
     const easedW = easeInOutCubic(writeP);
     greeting.renderProgress(easedW);
 
-    const fadeIn = smoothPhase(T, 8.95, 9.40);
-    const breath = T > 12.45 ? (0.90 + 0.10 * Math.sin((T - 12.45) * 1.6)) : 1.0;
+    const fadeIn = smoothPhase(T, 22.00, 23.00);
+    const breath = T > 28.40 ? (0.90 + 0.10 * Math.sin((T - 28.40) * 1.4)) : 1.0;
     greeting.setOpacity(fadeIn * breath);
 
     if (writeP > 0.01 && writeP < 0.99) {
-      greeting.emitPenSparkles(easedW, 10);
+      greeting.emitPenSparkles(easedW, 9);
     }
   } else {
     greeting.setOpacity(0);
@@ -495,12 +490,10 @@ function animate(timestamp) {
     nextFwIdx++;
   }
 
-  // 20 秒后的盛典循环：随机位置、随机高度纵深与多弹型的火箭烟花持续发射
   if (T >= CFG.animDuration) {
     loopFwTimer -= dt;
     if (loopFwTimer <= 0) {
-      loopFwTimer = rnd(0.75, 1.45);
-      // 覆盖全天空（左/右/高中部远景），不再局限于固定两点
+      loopFwTimer = rnd(0.85, 1.55);
       const zone = Math.random();
       let bx, by, bz;
       if (zone < 0.36) {
@@ -514,12 +507,12 @@ function animate(timestamp) {
       } else {
         bx = rnd(-11.0, 11.0);
         by = rnd(19.5, 24.5);
-        bz = rnd(-44.0, -24.0); // 远天顶高位越过树顶绽放
+        bz = rnd(-44.0, -24.0);
       }
       const pal = Math.floor(Math.random() * fireworks.paletteCount);
       const shellType = Math.floor(Math.random() * 4);
       fireworks.launch(T, bx, by, bz, pal, rnd(0.95, 1.32), {
-        climbDur: rnd(0.55, 0.85),
+        climbDur: rnd(0.58, 0.88),
         shellType
       });
     }
