@@ -5,23 +5,25 @@
 export const CFG = {
   seed: 20251225,
 
-  // 圣诞树几何参数（更宽展丰满的经典比例 + 10.8 万微粒）
+  // 圣诞树几何参数（饱满丰盈 + 1.65 万微粒缀饰真实精致小饰品）
   treeBaseY: -1.55,
   treeHeight: 18.2,
-  treeBaseRadius: 8.0,       // 适当加宽底部半径，树形更饱满大气
+  treeBaseRadius: 8.0,
   treeLayers: 11,
   treeParticles: 84000,
   treeInnerParticles: 24000,
   treeCoreWisps: 8500,
-  treeOrnaments: 380,
+  treeDecorParticles: 16500, // 粒子雕琢的真实小型圣诞饰品：微星、吊坠、铃铛、蝴蝶结、珍珠链
   fairyLights: 1850,
   spiralTurns: 3.85,
 
   // 阶段 1–4 特效规模
   stage1Turns: 2.35,
-  explosionRadius: 21.5,     // 3D 圆柱漩涡半径（立柱高壁可看内侧）
+  explosionRadius: 26.5,     // 3D 广域星云粒子旋涡扩展半径
   upperRingRadius: 25.0,
-  vortexMistPuffs: 2400,
+  upperRingParticles: 6000,  // 上方：初发成洁白纤环 -> 随扩张散作粒子消失
+  dualCrownParticles: 4800,  // 树顶：初发成双同心环 -> 齐扩渐变晶莹分散粒子
+  vortexMistPuffs: 1200,
   pillarParticles: 6500,
 
   // 环境参数

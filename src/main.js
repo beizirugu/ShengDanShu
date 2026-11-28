@@ -102,23 +102,22 @@ const snow = createSnowfall(scene, sharedUniforms, textures);
 const greeting = createHandwritingText(scene, sharedUniforms, textures);
 
 // ============================================================
-// 高空多形态火箭烟花编排（含明亮醒目浅黄色、樱粉、冰青等，全域天空纵深绽放；树顶采用双圈同心扩散波）
-// [触发秒数, burstX, burstY, burstZ, 配色索引, 缩放, opts]
+// 高空多形态火箭烟花编排（含明亮醒目浅黄色、樱粉、冰青等，全域天空纵深绽放）
 // ============================================================
 const fireworkSchedule = [
-  [13.40, -18.0, 17.5, -24.0, 0, 1.22, { climbDur: 0.72, launchX: -21.5, shellType: 0 }], // 明亮浅黄色菊花（左高远）
-  [13.90,  16.0, 19.8, -20.0, 2, 1.18, { climbDur: 0.70, launchX:  18.5, shellType: 1 }], // 右高浅樱粉垂柳
-  [14.70,  -9.0, 22.0, -34.0, 6, 1.28, { climbDur: 0.80, launchX:  -7.5, shellType: 2 }], // 远高浅黄柔金双环
-  [15.60,  22.5, 14.5, -14.0, 3, 1.06, { climbDur: 0.62, launchX:  24.0, shellType: 3 }], // 右外侧冰青星雨
-  [16.50, -24.0, 13.8, -18.0, 0, 1.12, { climbDur: 0.64, launchX: -25.5, shellType: 1 }], // 远左明亮浅黄流金垂柳
-  [17.50,   9.8, 22.2, -36.0, 5, 1.28, { climbDur: 0.78, launchX:  11.5, shellType: 0 }], // 右远高空淡紫粉牡丹
-  [18.50, -14.5, 19.0, -22.0, 4, 1.16, { climbDur: 0.68, launchX: -13.0, shellType: 2 }], // 左中极光翡翠双环
-  [19.50,  19.2, 16.8, -26.0, 0, 1.22, { climbDur: 0.66, launchX:  21.0, shellType: 3 }], // 右远明亮浅黄星雨
-  [20.60,  -6.2, 22.8, -38.0, 1, 1.32, { climbDur: 0.82, launchX:  -4.5, shellType: 1 }], // 极高银白冰蓝垂柳
-  [21.70,  13.8, 19.2, -18.0, 6, 1.16, { climbDur: 0.65, launchX:  15.5, shellType: 0 }], // 右中浅黄流金牡丹
-  [22.80, -21.0, 16.2, -28.0, 2, 1.20, { climbDur: 0.72, launchX: -19.5, shellType: 1 }], // 左远樱粉垂柳
-  [23.90,   7.0, 22.5, -36.0, 0, 1.28, { climbDur: 0.78, launchX:   8.5, shellType: 2 }], // 右高浅黄双环
-  [25.00, -12.5, 15.2, -16.0, 5, 1.10, { climbDur: 0.62, launchX: -14.0, shellType: 3 }]  // 左偏低粉紫星雨
+  [13.40, -18.0, 17.5, -24.0, 0, 1.22, { climbDur: 0.72, launchX: -21.5, shellType: 0 }],
+  [13.90,  16.0, 19.8, -20.0, 2, 1.18, { climbDur: 0.70, launchX:  18.5, shellType: 1 }],
+  [14.70,  -9.0, 22.0, -34.0, 6, 1.28, { climbDur: 0.80, launchX:  -7.5, shellType: 2 }],
+  [15.60,  22.5, 14.5, -14.0, 3, 1.06, { climbDur: 0.62, launchX:  24.0, shellType: 3 }],
+  [16.50, -24.0, 13.8, -18.0, 0, 1.12, { climbDur: 0.64, launchX: -25.5, shellType: 1 }],
+  [17.50,   9.8, 22.2, -36.0, 5, 1.28, { climbDur: 0.78, launchX:  11.5, shellType: 0 }],
+  [18.50, -14.5, 19.0, -22.0, 4, 1.16, { climbDur: 0.68, launchX: -13.0, shellType: 2 }],
+  [19.50,  19.2, 16.8, -26.0, 0, 1.22, { climbDur: 0.66, launchX:  21.0, shellType: 3 }],
+  [20.60,  -6.2, 22.8, -38.0, 1, 1.32, { climbDur: 0.82, launchX:  -4.5, shellType: 1 }],
+  [21.70,  13.8, 19.2, -18.0, 6, 1.16, { climbDur: 0.65, launchX:  15.5, shellType: 0 }],
+  [22.80, -21.0, 16.2, -28.0, 2, 1.20, { climbDur: 0.72, launchX: -19.5, shellType: 1 }],
+  [23.90,   7.0, 22.5, -36.0, 0, 1.28, { climbDur: 0.78, launchX:   8.5, shellType: 2 }],
+  [25.00, -12.5, 15.2, -16.0, 5, 1.10, { climbDur: 0.62, launchX: -14.0, shellType: 3 }]
 ];
 
 let startTime = -1;
@@ -152,33 +151,35 @@ function resetTimeline() {
 
   tree.fairyUniforms.uSweep.value = 0;
   tree.fairyUniforms.uAlpha.value = 0;
-  tree.ornamentMat.uniforms.uSweep.value = 0;
-  tree.ornamentMat.uniforms.uAlpha.value = 0;
+  tree.decorUniforms.uSweep.value = 0;
+  tree.decorUniforms.uAlpha.value = 0;
   tree.ribbonUniforms.uProgress.value = 0;
   tree.ribbonUniforms.uPreOutline.value = 0;
   tree.ribbonUniforms.uAlpha.value = 0;
+  tree.setDetailState(0, 0);
 
   fx.orbFlareUniforms.uAlpha.value = 0;
   fx.orbFlareUniforms.uFlareAlpha.value = 0;
   fx.stage1LineUniforms.uHead.value = 0;
   fx.stage1LineUniforms.uAlpha.value = 0;
   fx.upperRingUniforms.uScale.value = 1.0;
+  fx.upperRingUniforms.uDisperse.value = 0;
   fx.upperRingUniforms.uAlpha.value = 0;
-  fx.vortexCylUniforms.uScale.value = 0;
-  fx.vortexCylUniforms.uSpin.value = 0;
-  fx.vortexCylUniforms.uAlpha.value = 0;
   fx.vortexMistUniforms.uAlpha.value = 0;
   fx.pillarUniforms.uAlpha.value = 0;
   fx.sweepWaveUniforms.uAlpha.value = 0;
   fx.sweepWaveUniforms.uProgress.value = 0;
   fx.starUniforms.uAlpha.value = 0;
   fx.starUniforms.uBurstBoost.value = 0;
-  fx.shockRingUniforms.uAlpha.value = 0;
+  fx.dualCrownUniforms.uExpand.value = 0;
+  fx.dualCrownUniforms.uDisperse.value = 0;
+  fx.dualCrownUniforms.uAlpha.value = 0;
   fx.dustLife.fill(0);
   fx.dustGeo.attributes.aLife.needsUpdate = true;
 
   env.groundUniforms.uTreeGlow.value = 0;
   env.groundUniforms.uVortexGlow.value = 0;
+  env.updateIceStage(0, 0);
   sharedUniforms.uAuroraIntensity.value = 0.04;
   snow.snowUniforms.uIntensity.value = 0.16;
 
@@ -189,7 +190,7 @@ function resetTimeline() {
 document.getElementById('replay').addEventListener('click', resetTimeline);
 
 // ============================================================
-// 主动画循环：前段利落 -> 粒子汇树与点亮阶段充裕从容 -> 永久盛典循环
+// 主动画循环：前段利落 -> 粒子汇树与点亮阶段从容细赏 -> 永久盛典
 // ============================================================
 function animate(timestamp) {
   requestAnimationFrame(animate);
@@ -208,7 +209,7 @@ function animate(timestamp) {
   sharedUniforms.uTime.value = T;
 
   // ----------------------------------------------------------
-  // 阶段 1 (0.0s – 2.65s)：紧凑利落的光球引路升空（下方增加约 5% 细腻拖尾散落微粒）
+  // 阶段 1 (0.0s – 2.65s)：光球引路 + 下方拖尾粒子
   // ----------------------------------------------------------
   let orbPoint = fx.stage1Curve.getPointAt(1.0);
   let camX = 0;
@@ -254,9 +255,9 @@ function animate(timestamp) {
 
   // ----------------------------------------------------------
   // 全片摄影机运镜：
-  // 1) 2.65s – 4.90s：爆炸强力后撤运镜（保持略高俯角 ~10.2 以直视看见 3D 圆柱漩涡凹面内侧）
-  // 2) 4.90s – 12.8s：专门放慢粒子聚树与逐层点亮阶段，搭配优雅低仰弧线摇臂运动看清细节
-  // 3) 12.8s+：柔和宏大呼吸运镜
+  // 1) 2.65s–4.90s：爆炸后撤运镜（水平视平微俯展现三维粒子星涡与上方扁平水平粒子光环）
+  // 2) 4.90s–12.80s：专门放慢汇树与点亮阶段的优雅弧线摇臂运动
+  // 3) 12.80s+：柔和空气感微动
   // ----------------------------------------------------------
   const targetCamZ = getTargetCamZ();
   let desiredFov = BASE_FOV;
@@ -270,10 +271,9 @@ function animate(timestamp) {
 
     const dropProgress = smoothPhase(T, 2.65, 4.10);
     camX = 0;
-    // 保持稍高机位 (y ≈ 10.2) 俯视敞口 3D 圆柱漩涡内壁（清晰看到圆柱内部！）
-    camY = mixNum(12.2, 10.2, dropProgress);
+    camY = mixNum(12.2, 8.2, dropProgress);
     lookX = 0;
-    lookY = mixNum(13.8, 3.8, dropProgress);
+    lookY = mixNum(13.8, 5.2, dropProgress);
     lookZ = 0;
 
     if (T < 3.15) {
@@ -282,18 +282,17 @@ function animate(timestamp) {
       camY += Math.cos(T * 52.0) * 0.10 * sh;
     }
     const pulseEnv = smoothPhase(T, 2.65, 3.05) * (1.0 - linearPhase(T, 3.30, 4.90) * 0.45);
-    desiredFov = BASE_FOV + pulseEnv * 5.2;
+    desiredFov = BASE_FOV + pulseEnv * 5.0;
   } else if (T >= 4.90 && T < 12.80) {
-    // 慢节奏细赏阶段：汇树 (4.90->9.00) + 自下而上点亮 (9.00->12.60)
     if (T < 9.00) {
       const pGather = smoothPhase(T, 4.90, 9.00);
       camX = Math.sin(pGather * Math.PI * 0.72) * -7.2;
-      camY = mixNum(10.2, 4.2, pGather);
+      camY = mixNum(8.2, 4.2, pGather);
       camZ = mixNum(targetCamZ + 6.0, targetCamZ - 4.8, pGather);
       lookX = 0;
-      lookY = mixNum(3.8, 7.2, pGather);
+      lookY = mixNum(5.2, 7.2, pGather);
       lookZ = 0;
-      desiredFov = mixNum(BASE_FOV + 2.8, BASE_FOV - 1.5, pGather);
+      desiredFov = mixNum(BASE_FOV + 2.5, BASE_FOV - 1.5, pGather);
     } else {
       const pLight = smoothPhase(T, 9.00, 12.80);
       const startX = -7.2 * Math.sin(Math.PI * 0.72);
@@ -335,28 +334,26 @@ function animate(timestamp) {
   camera.lookAt(currentLookAt);
 
   // ----------------------------------------------------------
-  // 阶段 2 上方：纯白丝滑光环（不带粒子！2.65s -> 4.85s 扩开穿过后即彻底消散与后续无关）
+  // 阶段 2 上方：扁平水平粒子光环（初发如紧致洁白光环 -> 扩展化作星粒飘散退场）
   // ----------------------------------------------------------
-  if (T >= 2.65 && T < 4.90) {
-    const pRing = easeOutCubic(linearPhase(T, 2.65, 4.75));
-    const scaleR = mixNum(1.2, CFG.upperRingRadius, pRing);
-    fx.upperCleanRingMesh.scale.setScalar(scaleR);
-    fx.upperRingUniforms.uAlpha.value = smoothPhase(T, 2.65, 2.95) * (1.0 - smoothPhase(T, 3.85, 4.85)) * 0.96;
+  if (T >= 2.65 && T < 4.85) {
+    const pRing = easeOutCubic(linearPhase(T, 2.65, 4.70));
+    fx.upperRingUniforms.uScale.value = mixNum(1.2, CFG.upperRingRadius, pRing);
+    fx.upperRingUniforms.uDisperse.value = smoothPhase(T, 3.05, 4.75);
+    fx.upperRingUniforms.uAlpha.value = smoothPhase(T, 2.65, 2.95) * (1.0 - smoothPhase(T, 3.85, 4.85)) * 0.95;
+    fx.upperRingPoints.rotation.y += dt * 0.32;
   } else {
     fx.upperRingUniforms.uAlpha.value = 0;
   }
 
   // ----------------------------------------------------------
-  // 阶段 2 中下 -> 阶段 3 慢汇树 & 点亮：
-  // - 2.65–4.90s：3D 镂空圆柱漩涡爆发（可直视凹面内壁）
-  // - 4.90–8.95s：专门放慢！漩涡收拢升腾并缓慢汇集成完整树体
-  // - 8.80–12.50s：专门放慢！长达 3.7 秒自下而上逐层点亮，下方水面同步亮起浓烈倒影反光
+  // 阶段 2 中下 -> 阶段 3 慢汇树 & 自下而上点亮
   // ----------------------------------------------------------
   const vortexExpand   = smoothPhase(T, 2.65, 3.50);
   const vortexCondense = smoothPhase(T, 4.70, 6.20);
   const pillarLift     = smoothPhase(T, 5.20, 6.80);
-  const gatherTree     = smoothPhase(T, 5.80, 9.00);  // 缓慢沉稳汇集成圣诞树 (3.2 秒)
-  const lightSweep     = smoothPhase(T, 8.85, 12.50); // 从容自下而上逐层点亮全树 (3.65 秒)
+  const gatherTree     = smoothPhase(T, 5.80, 9.00);
+  const lightSweep     = smoothPhase(T, 8.85, 12.50);
 
   tree.treeUniforms.uVortexExpand.value = vortexExpand;
   tree.treeUniforms.uVortexCondense.value = vortexCondense;
@@ -368,18 +365,12 @@ function animate(timestamp) {
   tree.treeUniforms.uVortexSpin.value += dt * spinRate;
   tree.treeUniforms.uAlpha.value = smoothPhase(T, 2.65, 3.10) * 0.98;
 
-  // 3D 圆柱漩涡壁 & 圆柱雾云联动
   if (T >= 2.65 && T < 6.45) {
-    const cylScale = mixNum(0.10, 1.0, vortexExpand) * mixNum(1.0, 0.32, vortexCondense);
-    fx.vortexCylUniforms.uScale.value = cylScale;
-    fx.vortexCylUniforms.uSpin.value = tree.treeUniforms.uVortexSpin.value * 0.75;
-    fx.vortexCylUniforms.uAlpha.value = smoothPhase(T, 2.65, 3.05) * (1.0 - smoothPhase(T, 5.10, 6.40));
-
-    fx.vortexMistUniforms.uScale.value = cylScale;
+    const mistScale = mixNum(0.10, 1.0, vortexExpand) * mixNum(1.0, 0.34, vortexCondense);
+    fx.vortexMistUniforms.uScale.value = mistScale;
     fx.vortexMistUniforms.uSpin.value = tree.treeUniforms.uVortexSpin.value * 0.85;
     fx.vortexMistUniforms.uAlpha.value = smoothPhase(T, 2.65, 3.05) * (1.0 - smoothPhase(T, 5.10, 6.40));
   } else {
-    fx.vortexCylUniforms.uAlpha.value = 0;
     fx.vortexMistUniforms.uAlpha.value = 0;
   }
 
@@ -409,8 +400,8 @@ function animate(timestamp) {
 
   tree.fairyUniforms.uSweep.value = lightSweep;
   tree.fairyUniforms.uAlpha.value = smoothPhase(T, 8.85, 9.55);
-  tree.ornamentMat.uniforms.uSweep.value = lightSweep;
-  tree.ornamentMat.uniforms.uAlpha.value = smoothPhase(T, 8.85, 9.55);
+  tree.decorUniforms.uSweep.value = lightSweep;
+  tree.decorUniforms.uAlpha.value = smoothPhase(T, 8.85, 9.55);
 
   tree.ribbonUniforms.uPreOutline.value = smoothPhase(T, 7.20, 8.80);
   tree.ribbonUniforms.uProgress.value = lightSweep;
@@ -422,11 +413,12 @@ function animate(timestamp) {
     tree.reflectionGroup.rotation.y = tree.treeGroup.rotation.y;
   }
 
-  // 灯光缓慢上升过程中，下方湖面水波反光强度同步强烈显现
   env.groundUniforms.uTreeGlow.value = smoothPhase(T, 8.85, 12.50);
+  env.updateIceStage(T, env.groundUniforms.uTreeGlow.value);
+  tree.setDetailState(tree.treeUniforms.uAlpha.value, Math.max(gatherTree * 0.88, lightSweep));
 
   // ----------------------------------------------------------
-  // 阶段 4 (12.40s – 14.35s)：光浪到达树顶 -> 两圈同心齐发向外扩散（不用乱炸线团！）
+  // 阶段 4 (12.40s – 14.80s)：光浪登顶 -> 双圈同心粒子波扩散（初发如圆环 -> 渐散成真 3D 粒子）
   // ----------------------------------------------------------
   if (T >= 12.40) {
     fx.starUniforms.uAlpha.value = smoothPhase(T, 12.40, 12.85);
@@ -436,16 +428,19 @@ function animate(timestamp) {
     fx.starUniforms.uBurstBoost.value = 0;
   }
 
-  if (T >= 12.42 && T < 14.35) {
-    const sp = easeOutCubic((T - 12.42) / 1.85);
-    fx.shockRingUniforms.uInnerFade.value = sp;
-    fx.shockRingUniforms.uAlpha.value = smoothPhase(T, 12.42, 12.62) * (1.0 - smoothPhase(T, 13.35, 14.35)) * 1.05;
+  if (T >= 12.42 && T < 15.60) {
+    const ex = easeOutCubic(linearPhase(T, 12.42, 15.20));
+    fx.dualCrownUniforms.uExpand.value = ex;
+    // 前 0.45s 保持双同心环清澈轮廓，之后随着环扩开逐步炸散为立体闪烁粒子星雨
+    fx.dualCrownUniforms.uDisperse.value = smoothPhase(T, 12.90, 15.10);
+    fx.dualCrownUniforms.uAlpha.value = smoothPhase(T, 12.42, 12.68) * (1.0 - smoothPhase(T, 14.30, 15.60)) * 0.98;
+    fx.dualCrownPoints.rotation.y += dt * 0.35;
   } else {
-    fx.shockRingUniforms.uAlpha.value = 0;
+    fx.dualCrownUniforms.uAlpha.value = 0;
   }
 
   // ----------------------------------------------------------
-  // 阶段 5–6 (13.4s – 26.0s+)：极光、完整大中小雪花白点、手写祝福、全域烟花循环
+  // 阶段 5–6 (13.4s – 26.0s+)：极光、大小白点雪花、叠加粗大艺术字、全域烟花
   // ----------------------------------------------------------
   let auroraInt = 0.04;
   if (T < 5.0) {
@@ -477,7 +472,7 @@ function animate(timestamp) {
     greeting.setOpacity(fadeIn * breath);
 
     if (writeP > 0.01 && writeP < 0.99) {
-      greeting.emitPenSparkles(easedW, 9);
+      greeting.emitPenSparkles(easedW, 12);
     }
   } else {
     greeting.setOpacity(0);
@@ -509,7 +504,6 @@ function animate(timestamp) {
         by = rnd(19.5, 24.5);
         bz = rnd(-44.0, -24.0);
       }
-      // 增加明亮浅黄色出现权重
       const pal = Math.random() < 0.34 ? (Math.random() < 0.5 ? 0 : 6) : Math.floor(Math.random() * fireworks.paletteCount);
       const shellType = Math.floor(Math.random() * 4);
       fireworks.launch(T, bx, by, bz, pal, rnd(1.02, 1.35), {

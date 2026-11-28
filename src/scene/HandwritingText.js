@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { rnd, clamp01, bindSharedUniforms } from '../config.js';
 
 /**
- * 逐笔手写体发光祝福语 ("Merry Christmas") + 超细腻笔尖星尘 + 冰面波纹倒影
- * 优化：使用纤细优雅的 Pinyon Script / Alex Brush 书法字体、2048px 超高清画布及克制外发光，
- * 确保字体纤细锐利、字母环圈不粘连，极佳可读性。
+ * 逐笔手写体发光祝福语 ("Merry Christmas") + 笔尖星尘 + 冰面波纹倒影
+ * 对标参考视频 00:09–00:19：
+ * - 大尺寸、极富笔锋韵律的刷毛花体 ("Alex Brush" / "Great Vibes")，纯净亮白附轻微外光晕
+ * - 位置略高且前置 (POS.y = -1.60, z = 9.0)，大气叠加于圣诞树底部前缘之上，水波倒影清澈对应在下方
  */
 export function createHandwritingText(scene, sharedUniforms, textures) {
-  const TEXT_W = 2048;
-  const TEXT_H = 320;
+  const TEXT_W = 2400;
+  const TEXT_H = 380;
 
   const textCanvas = document.createElement('canvas');
   textCanvas.width = TEXT_W;
@@ -24,8 +25,9 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
   textTexture.minFilter = THREE.LinearFilter;
   textTexture.magFilter = THREE.LinearFilter;
 
-  const FONT_SPEC = '144px "Pinyon Script", "Alex Brush", "Great Vibes", "Segoe Script", cursive';
-  let textBounds = { startX: 340, endX: 1708, width: 1368 };
+  // 对标视频花体比例与粗细韵律：Alex Brush / Great Vibes 组合大字号呈现饱满书写感
+  const FONT_SPEC = '204px "Alex Brush", "Great Vibes", "Pinyon Script", "Segoe Script", cursive';
+  let textBounds = { startX: 300, endX: 2100, width: 1800 };
   let lastProgress = -1;
   let inkColumnY = null;
 
@@ -34,7 +36,7 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     if ('letterSpacing' in ctx) {
-      ctx.letterSpacing = '4px';
+      ctx.letterSpacing = '6px';
     }
   }
 
@@ -43,10 +45,10 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     inkSampleCtx.clearRect(0, 0, TEXT_W, TEXT_H);
     configureCtx(inkSampleCtx);
     inkSampleCtx.fillStyle = '#ffffff';
-    inkSampleCtx.fillText(text, TEXT_W / 2, TEXT_H / 2 + 6);
+    inkSampleCtx.fillText(text, TEXT_W / 2, TEXT_H / 2 + 10);
 
     const metrics = inkSampleCtx.measureText(text);
-    const w = Math.max(540, metrics.width + 84);
+    const w = Math.max(680, metrics.width + 110);
     textBounds = {
       startX: Math.max(24, TEXT_W / 2 - w / 2),
       endX: Math.min(TEXT_W - 24, TEXT_W / 2 + w / 2),
@@ -71,8 +73,9 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
   }
 
   Promise.allSettled([
-    document.fonts.load('144px "Pinyon Script"'),
-    document.fonts.load('144px "Alex Brush"')
+    document.fonts.load('204px "Alex Brush"'),
+    document.fonts.load('204px "Great Vibes"'),
+    document.fonts.load('204px "Pinyon Script"')
   ]).then(() => {
     bakeMetrics();
     lastProgress = -1;
@@ -95,19 +98,23 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     textCtx.save();
     configureCtx(textCtx);
 
-    // 克制的外发光半径（仅 4px）与柔和亮白，防止 Bloom 过曝造成笔画粘连变粗
-    textCtx.shadowColor = 'rgba(180, 225, 255, 0.45)';
-    textCtx.shadowBlur = 5;
-    textCtx.fillStyle = 'rgba(234, 245, 255, 0.94)';
-    textCtx.fillText(text, TEXT_W / 2, TEXT_H / 2 + 6);
+    // 柔和冰雪白外光晕（提高叠加在圣诞树下摆前的清晰存在感，同时保持优雅弧度）
+    textCtx.shadowColor = 'rgba(185, 228, 255, 0.72)';
+    textCtx.shadowBlur = 12;
+    textCtx.fillStyle = 'rgba(255, 255, 255, 0.98)';
+    textCtx.fillText(text, TEXT_W / 2, TEXT_H / 2 + 10);
+
+    // 额外叠加一遍锐白核心增强字体通透质感
+    textCtx.shadowBlur = 0;
+    textCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    textCtx.fillText(text, TEXT_W / 2, TEXT_H / 2 + 10);
 
     if (p < 0.999) {
-      const feather = 56;
+      const feather = 68;
       const nibX = textBounds.startX + textBounds.width * p;
-      textCtx.shadowBlur = 0;
       textCtx.shadowColor = 'transparent';
       textCtx.globalCompositeOperation = 'destination-in';
-      const grad = textCtx.createLinearGradient(nibX - feather, 0, nibX + 8, 0);
+      const grad = textCtx.createLinearGradient(nibX - feather, 0, nibX + 10, 0);
       grad.addColorStop(0.0, 'rgba(255,255,255,1.0)');
       grad.addColorStop(0.65, 'rgba(255,255,255,0.65)');
       grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
@@ -118,9 +125,10 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     textTexture.needsUpdate = true;
   }
 
-  const PLANE_W = 16.2;
-  const PLANE_H = 2.55;
-  const POS = new THREE.Vector3(0, -3.9, 6.2);
+  // 显著加大文字尺寸并前置到 z=9.0, y=-1.55，直接叠加在圣诞树下摆前缘（高度对标原视频！）
+  const PLANE_W = 24.5;
+  const PLANE_H = 3.95;
+  const POS = new THREE.Vector3(0, -1.58, 9.0);
 
   const geo = new THREE.PlaneGeometry(PLANE_W, PLANE_H);
   const mat = new THREE.MeshBasicMaterial({
@@ -128,14 +136,15 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     transparent: true,
     blending: THREE.NormalBlending,
     depthWrite: false,
+    depthTest: false,
     opacity: 0
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.copy(POS);
-  mesh.renderOrder = 6;
+  mesh.renderOrder = 8;
   scene.add(mesh);
 
-  // 冰面波纹倒影
+  // 冰面波纹倒影（对应紧贴在字体下方水面上）
   const reflAlphaUni = { value: 0 };
   const reflMat = bindSharedUniforms(new THREE.ShaderMaterial({
     uniforms: {
@@ -156,13 +165,13 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
       uniform float uAlpha;
       varying vec2 vUv;
       void main() {
-        float wave = sin(vUv.y * 28.0 + uTime * 2.2) * 0.007 * (1.0 - vUv.y);
+        float wave = sin(vUv.y * 28.0 + uTime * 2.2) * 0.008 * (1.0 - vUv.y);
         vec2 suv = vec2(vUv.x + wave, 1.0 - vUv.y);
         vec4 tex = texture2D(uTex, suv);
-        float vFade = smoothstep(0.05, 0.95, vUv.y) * 0.30;
+        float vFade = smoothstep(0.05, 0.95, vUv.y) * 0.34;
         float a = tex.a * vFade * uAlpha;
         if (a < 0.003) discard;
-        gl_FragColor = vec4(tex.rgb * vec3(0.76, 0.88, 1.0), a);
+        gl_FragColor = vec4(tex.rgb * vec3(0.76, 0.90, 1.0), a);
       }
     `,
     transparent: true,
@@ -174,13 +183,13 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
   });
 
   const reflMesh = new THREE.Mesh(geo, reflMat);
-  reflMesh.position.set(POS.x, POS.y - 1.75, POS.z);
-  reflMesh.scale.y = 0.60;
+  reflMesh.position.set(POS.x, POS.y - 2.35, POS.z);
+  reflMesh.scale.y = 0.56;
   reflMesh.renderOrder = 1;
   scene.add(reflMesh);
 
-  // 超细腻书写笔尖星尘粒子喷泉 (750 细微星尘)
-  const dustCount = 750;
+  // 书写笔尖星尘粒子喷泉 (900 微粒)
+  const dustCount = 900;
   const dPos = new Float32Array(dustCount * 3);
   const dVel = [];
   const dLife = new Float32Array(dustCount);
@@ -191,7 +200,7 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     dPos[i * 3] = dPos[i * 3 + 1] = dPos[i * 3 + 2] = -999;
     dVel.push({ x: 0, y: 0, z: 0 });
     dLife[i] = 0;
-    dSizes[i] = rnd(0.15, 0.42);
+    dSizes[i] = rnd(0.18, 0.46);
   }
 
   const dustGeo = new THREE.BufferGeometry();
@@ -212,7 +221,7 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
       void main() {
         vLife = aLife;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * (0.4 + 0.6 * aLife) * uPixelRatio * (66.0 / max(1.0, -mv.z));
+        gl_PointSize = aSize * (0.4 + 0.6 * aLife) * uPixelRatio * (68.0 / max(1.0, -mv.z));
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -223,7 +232,7 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
         vec4 t = texture2D(uTex, gl_PointCoord);
         float a = t.a * vLife;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(vec3(0.95, 0.98, 1.0) * 1.35, a);
+        gl_FragColor = vec4(vec3(0.96, 0.99, 1.0) * 1.35, a);
       }
     `,
     transparent: true,
@@ -233,10 +242,10 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
 
   const dustPts = new THREE.Points(dustGeo, dustMat);
   dustPts.frustumCulled = false;
-  dustPts.renderOrder = 7;
+  dustPts.renderOrder = 9;
   scene.add(dustPts);
 
-  function emitPenSparkles(progress, count = 10) {
+  function emitPenSparkles(progress, count = 12) {
     const px = Math.round(textBounds.startX + textBounds.width * progress);
     const clampedPx = Math.max(0, Math.min(TEXT_W - 1, px));
     const py = inkColumnY ? inkColumnY[clampedPx] : TEXT_H / 2;
@@ -248,11 +257,11 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     for (let k = 0; k < count; k++) {
       const i = cursor;
       cursor = (cursor + 1) % dustCount;
-      dPos[i * 3]     = wx + rnd(-0.16, 0.16);
-      dPos[i * 3 + 1] = wy + rnd(-0.16, 0.16);
-      dPos[i * 3 + 2] = wz + rnd(-0.12, 0.12);
-      dVel[i].x = rnd(-0.75, 0.75);
-      dVel[i].y = rnd(-1.45, 0.45);
+      dPos[i * 3]     = wx + rnd(-0.20, 0.20);
+      dPos[i * 3 + 1] = wy + rnd(-0.20, 0.20);
+      dPos[i * 3 + 2] = wz + rnd(-0.14, 0.14);
+      dVel[i].x = rnd(-0.85, 0.85);
+      dVel[i].y = rnd(-1.55, 0.50);
       dVel[i].z = rnd(-0.35, 0.35);
       dLife[i] = 1.0;
     }
@@ -261,7 +270,7 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
   function updateDust(dt) {
     for (let i = 0; i < dustCount; i++) {
       if (dLife[i] > 0) {
-        dLife[i] = Math.max(0, dLife[i] - dt * 0.85);
+        dLife[i] = Math.max(0, dLife[i] - dt * 0.82);
         dVel[i].y -= dt * 1.1;
         dPos[i * 3]     += dVel[i].x * dt;
         dPos[i * 3 + 1] += dVel[i].y * dt;
@@ -286,7 +295,7 @@ export function createHandwritingText(scene, sharedUniforms, textures) {
     emitPenSparkles,
     updateDust,
     setOpacity(val) {
-      mat.opacity = val * 0.90;
+      mat.opacity = val * 0.96;
       reflAlphaUni.value = val;
     },
     reset

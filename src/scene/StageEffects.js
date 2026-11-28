@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { CFG, rnd, clamp01, bindSharedUniforms } from '../config.js';
+import { CFG, rnd, bindSharedUniforms } from '../config.js';
 
 /**
- * 阶段 1–4 特效引擎（精准对应视觉需求）：
- * 1) 阶段 1 (0–2.7s): 光球 + 水平冰蓝炫光 + 弯曲螺旋星轨 + 更丰润向下散落的拖尾粒子 (~+5% 密度与留存)
+ * 阶段 1–4 纯 3D 粒子特效引擎：
+ * 1) 阶段 1 (0–2.7s): 光球 + 水平冰蓝炫光 + 弯曲螺旋星轨 + 丰润向下垂落拖尾粒子
  * 2) 阶段 2 (2.7–4.9s):
- *    - 画面上方：纯净丝滑、纯白不带粒子的 3D 光环扩展后消散（与后续阶段完全解耦）
- *    - 画面中下：可见内侧壁的 3D 镂空立体旋转圆柱漩涡（前透视后内壁 + 圆柱粒子云壁），绝非扁平椭圆盘
- * 3) 阶段 3 (4.9–12.6s): 冰蓝幽灵光柱 -> 从容聚树 -> 自下而上点亮扫描环
- * 4) 阶段 4 (12.4–14.5s): 树顶两圈齐发的同心扩散冲击光环波（一圈圈扩散，无乱炸线团）+ 璀璨星冠
+ *    - 画面上方：纯 3D 粒子水平光环 (rotation.x = 0.16 扁平俯视环)，初发凝如纯白纤环，扩开渐化满天散星后退场
+ *    - 画面中下：回滚纯颗粒星尘主宰的 3D 立体螺旋旋涡（绝无死白墙/白缸感，微光底雾仅 0.028 烘托纵深）
+ * 3) 阶段 3 (4.9–12.5s): 慢汇树 -> 自下而上点亮扫掠星环
+ * 4) 阶段 4 (12.4–14.5s): 树顶两圈同心扩散波纹粒子环 — 初发紧簇如双圆环，扩散途中渐散为晶莹 3D 颗粒星雨！
  */
 export function createStageEffects(scene, sharedUniforms, textures) {
   const H = CFG.treeHeight;
@@ -136,7 +136,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   scene.add(stage1Tube);
 
   // ==========================================================
-  // 3. 阶段 1：光球下方拖尾散落微粒池（3,200 颗微粒，丰润垂落星尘拖尾）
+  // 3. 阶段 1：光球下方拖尾散落微粒池（3,200 颗微粒）
   // ==========================================================
   const dustCount = 3200;
   const dustPos = new Float32Array(dustCount * 3);
@@ -204,11 +204,10 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   dustPoints.renderOrder = 5;
   scene.add(dustPoints);
 
-  function emitStage1Dust(x, y, z, count = 20, spread = 0.28) {
+  function emitStage1Dust(x, y, z, count = 22, spread = 0.30) {
     for (let k = 0; k < count; k++) {
       const i = dustCursor;
       dustCursor = (dustCursor + 1) % dustCount;
-      // 集中在小球正下方与微后方垂落出小束灵动星尘
       dustPos[i * 3]     = x + rnd(-spread, spread);
       dustPos[i * 3 + 1] = y - rnd(0.05, spread * 1.35);
       dustPos[i * 3 + 2] = z + rnd(-spread, spread);
@@ -234,169 +233,106 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   }
 
   // ==========================================================
-  // 4. 阶段 2 上方：纯净丝滑白色空间光环（不带粒子颗粒！穿过即散，与后续无关）
+  // 4. 阶段 2 上方：水平广角 3D 白色光环粒子（初发凝如纯白纤环 -> 扩开化作繁星微散后消失，不再抢镜后续）
   // ==========================================================
+  const upperN = CFG.upperRingParticles;
+  const upperPos = new Float32Array(upperN * 3);
+  const upperDisp = new Float32Array(upperN * 3);
+  const upperSizes = new Float32Array(upperN);
+  const upperPhases = new Float32Array(upperN);
+  for (let i = 0; i < upperN; i++) {
+    const a = (i / upperN) * Math.PI * 2 + rnd(-0.02, 0.02);
+    // 紧密初始圆环坐标 (r≈1.0, y≈0)
+    upperPos[i * 3]     = Math.cos(a) * (1.0 + rnd(-0.008, 0.008));
+    upperPos[i * 3 + 1] = rnd(-0.04, 0.04);
+    upperPos[i * 3 + 2] = Math.sin(a) * (1.0 + rnd(-0.008, 0.008));
+
+    // 展开后的粒子散开三维矢量（使之从洁白圆环渐显现出粒子颗粒本质）
+    const dAng = a + rnd(-0.35, 0.35);
+    const dRad = rnd(-2.8, 3.2);
+    upperDisp[i * 3]     = Math.cos(dAng) * dRad;
+    upperDisp[i * 3 + 1] = rnd(-1.4, 1.4);
+    upperDisp[i * 3 + 2] = Math.sin(dAng) * dRad;
+
+    upperSizes[i] = rnd(0.18, 0.44);
+    upperPhases[i] = rnd(0, Math.PI * 2);
+  }
+  const upperGeo = new THREE.BufferGeometry();
+  upperGeo.setAttribute('position', new THREE.BufferAttribute(upperPos, 3));
+  upperGeo.setAttribute('aDisperseVec', new THREE.BufferAttribute(upperDisp, 3));
+  upperGeo.setAttribute('aSize', new THREE.BufferAttribute(upperSizes, 1));
+  upperGeo.setAttribute('aPhase', new THREE.BufferAttribute(upperPhases, 1));
+
   const upperRingUniforms = {
+    uTime: sharedUniforms.uTime,
+    uPixelRatio: sharedUniforms.uPixelRatio,
     uScale: { value: 1.0 },
+    uDisperse: { value: 0 },
     uAlpha: { value: 0 }
   };
-  const upperRingGeo = new THREE.PlaneGeometry(2.2, 2.2);
-  const upperRingMat = bindSharedUniforms(new THREE.ShaderMaterial({
-    uniforms: upperRingUniforms,
+  const upperMat = bindSharedUniforms(new THREE.ShaderMaterial({
+    uniforms: {
+      ...upperRingUniforms,
+      uTex: { value: textures.glow }
+    },
     vertexShader: `
-      varying vec2 vUv;
+      attribute vec3 aDisperseVec;
+      attribute float aSize;
+      attribute float aPhase;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uScale;
+      uniform float uDisperse;
+      varying float vBright;
       void main() {
-        vUv = uv - 0.5;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vBright = mix(0.95, 0.55 + 0.45 * sin(uTime * 5.2 + aPhase), uDisperse);
+        vec3 p = vec3(position.x * uScale, position.y, position.z * uScale);
+        p += aDisperseVec * uDisperse;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = aSize * mix(0.85, 1.05, uDisperse) * uPixelRatio * (68.0 / max(1.0, -mv.z));
+        gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
+      uniform sampler2D uTex;
       uniform float uAlpha;
-      varying vec2 vUv;
+      varying float vBright;
       void main() {
-        float r = length(vUv * 2.0); // 0..1 归一化半径
-        float ringR = 0.88;
-        float dist = abs(r - ringR);
-        // 纤细纯净的丝滑纯白空间光环，无粒子也不过曝变粗
-        float core = exp(-dist * 170.0) * 1.05;
-        float glow = exp(-dist * 45.0) * 0.20;
-        float outerCut = smoothstep(1.0, 0.90, r);
-        float a = (core + glow) * outerCut * uAlpha;
-        if (a < 0.003) discard;
-        gl_FragColor = vec4(vec3(0.98, 0.99, 1.0) * (1.02 + core * 0.15), a);
+        vec4 t = texture2D(uTex, gl_PointCoord);
+        float a = t.a * uAlpha * vBright;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(vec3(0.95, 0.98, 1.0) * 1.35, a);
       }
     `,
     transparent: true,
     blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide
+    depthWrite: false
   }), upperRingUniforms);
 
-  const upperCleanRingMesh = new THREE.Mesh(upperRingGeo, upperRingMat);
-  upperCleanRingMesh.position.set(0, CFG.treeBaseY + H * 0.72, 0);
-  upperCleanRingMesh.rotation.set(Math.PI * 0.38, 0, 0);
-  upperCleanRingMesh.renderOrder = 5;
-  scene.add(upperCleanRingMesh);
+  // 水平方向微俯仰（rotation.x = 0.16 扁平宽幅椭圆透视，绝非竖立圆环！）
+  const upperRingPoints = new THREE.Points(upperGeo, upperMat);
+  upperRingPoints.position.set(0, CFG.treeBaseY + H * 0.65, 0);
+  upperRingPoints.rotation.x = 0.16;
+  upperRingPoints.frustumCulled = false;
+  upperRingPoints.renderOrder = 5;
+  scene.add(upperRingPoints);
 
   // ==========================================================
-  // 5. 阶段 2 中下方：真正 3D 镂空圆柱漩涡壁（双面渲染看清凹面内侧，绝非平面椭圆！）
+  // 5. 阶段 2 底部漩涡微雾（极克制清透仅 0.028 透度衬托粒子星流，绝无死白墙）
   // ==========================================================
-  const cylHeight = 9.4;
-  const cylWallGeo = new THREE.CylinderGeometry(16.2, 14.4, cylHeight, 96, 20, true);
-  cylWallGeo.translate(0, cylHeight * 0.5 - 0.1, 0);
-
-  const vortexCylUniforms = {
-    uTime: sharedUniforms.uTime,
-    uScale: { value: 1.0 },
-    uSpin: { value: 0 },
-    uAlpha: { value: 0 }
-  };
-
-  const cylWallMat = bindSharedUniforms(new THREE.ShaderMaterial({
-    uniforms: vortexCylUniforms,
-    vertexShader: `
-      uniform float uTime;
-      uniform float uScale;
-      uniform float uSpin;
-      varying vec2 vUv;
-      varying vec3 vWorldPos;
-      varying vec3 vWorldNormal;
-      varying vec3 vViewDir;
-
-      void main() {
-        vUv = uv;
-        vec3 p = position;
-        float angle = atan(p.z, p.x) + uSpin * 0.65;
-        float rad = length(p.xz) * uScale * (1.0 + 0.022 * sin(uv.y * 5.0 - uTime * 3.0));
-        p.x = rad * cos(angle);
-        p.z = rad * sin(angle);
-        p.y = position.y * (0.45 + 0.55 * clamp(uScale, 0.2, 1.0));
-
-        vec4 wp = modelMatrix * vec4(p, 1.0);
-        vWorldPos = wp.xyz;
-        vViewDir = normalize(cameraPosition - wp.xyz);
-        vec3 nRot = vec3(cos(angle), normal.y, sin(angle));
-        vWorldNormal = normalize(nRot);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform float uTime;
-      uniform float uSpin;
-      uniform float uAlpha;
-      varying vec2 vUv;
-      varying vec3 vWorldPos;
-      varying vec3 vWorldNormal;
-      varying vec3 vViewDir;
-
-      float hash21(vec2 p) {
-        p = fract(p * vec2(127.1, 311.7));
-        p += dot(p, p + 45.32);
-        return fract(p.x * p.y);
-      }
-
-      float vnoise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        return mix(
-          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
-          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
-          u.y
-        );
-      }
-
-      void main() {
-        // 螺旋斜纹与圆柱壁旋转云丝（清晰展现柱壁绕转透视感）
-        float uWrap = vUv.x * 6.0 - uSpin * 0.45 + vUv.y * 1.4;
-        float n1 = vnoise(vec2(uWrap * 2.5, vUv.y * 5.0 - uTime * 0.8));
-        float n2 = vnoise(vec2(uWrap * 5.5 + 1.3, vUv.y * 9.0 + uTime * 1.1));
-        float streaks = pow(n1 * 0.65 + n2 * 0.35, 1.35);
-
-        // 上下口柔羽化 + 顶部敞口圆柱沿轻微亮环，凸显立体三维中空圆柱边缘
-        float vMask = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
-        float topRim = exp(-pow((vUv.y - 0.85) * 9.0, 2.0)) * 0.65;
-        // 左右圆柱侧壁菲涅耳亮边，凸显立体的圆筒柱面弯曲感
-        float ndv = abs(dot(normalize(vWorldNormal), normalize(vViewDir)));
-        float sideRim = pow(1.0 - clamp(ndv, 0.0, 1.0), 1.65);
-
-        // 重点：背对相机的一侧即“圆柱体内部凹面侧壁” (!gl_FrontFacing)，
-        // 前面半透明让视线穿透进去，直接清晰看见绚亮螺旋流转的圆柱内侧！
-        float isInsideWall = gl_FrontFacing ? 0.44 : 1.08;
-        vec3 outerCol = vec3(0.84, 0.93, 1.0);
-        vec3 innerCol = vec3(0.92, 0.97, 1.0); // 内侧略微更透亮冷白
-        vec3 col = mix(outerCol, innerCol, gl_FrontFacing ? 0.0 : 1.0);
-
-        float density = (0.36 + 0.64 * streaks + topRim) * (0.42 + 0.68 * sideRim);
-        float a = density * vMask * isInsideWall * uAlpha * 0.60;
-        if (a < 0.004) discard;
-        gl_FragColor = vec4(col * 1.18, a);
-      }
-    `,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  }), vortexCylUniforms);
-
-  const vortexCylinderMesh = new THREE.Mesh(cylWallGeo, cylWallMat);
-  vortexCylinderMesh.position.set(0, CFG.groundY, 0);
-  vortexCylinderMesh.renderOrder = 3;
-  scene.add(vortexCylinderMesh);
-
-  // 圆柱漩涡壁雾团云（沿中空高圆柱壁排列，不再压扁在地板上）
   const mistN = CFG.vortexMistPuffs;
   const mistPos = new Float32Array(mistN * 3);
   const mistSizes = new Float32Array(mistN);
   const mistPhases = new Float32Array(mistN);
+  const maxExpR = CFG.explosionRadius;
   for (let i = 0; i < mistN; i++) {
-    const hFrac = rnd(0, 1);
-    const rad = rnd(11.0, 17.5) * (0.85 + 0.25 * hFrac);
+    const hCyl = rnd(0, 1);
+    const rad = rnd(6.0, maxExpR * 0.85);
     const ang = rnd(0, Math.PI * 2);
     mistPos[i * 3]     = rad * Math.cos(ang);
-    mistPos[i * 3 + 1] = CFG.groundY + 0.4 + hFrac * 8.2;
+    mistPos[i * 3 + 1] = CFG.groundY + 0.35 + hCyl * 4.2;
     mistPos[i * 3 + 2] = rad * Math.sin(ang);
-    mistSizes[i] = rnd(2.8, 5.8);
+    mistSizes[i] = rnd(2.2, 4.4);
     mistPhases[i] = rnd(0, Math.PI * 2);
   }
   const vortexMistGeo = new THREE.BufferGeometry();
@@ -436,18 +372,18 @@ export function createStageEffects(scene, sharedUniforms, textures) {
           float s = sin(uSpin);
           vec3 p = position;
           p.xz = mat2(c, -s, s, c) * (p.xz * uScale);
-          p.y = uGroundY + (position.y - uGroundY) * (0.4 + 0.6 * clamp(uScale, 0.2, 1.0));
-          p.y += sin(uTime * 2.5 + aPhase) * 0.25;
+          p.y = uGroundY + (position.y - uGroundY) * (0.35 + 0.65 * clamp(uScale, 0.2, 1.0));
+          p.y += sin(uTime * 2.5 + aPhase) * 0.22;
           vBright = 0.65 + 0.35 * sin(uTime * 3.0 + aPhase);
           vRefl = 1.0;
           if (uIsReflection > 0.5) {
             p.y = uGroundY - (p.y - uGroundY);
             float d = max(0.0, uGroundY - p.y);
             p.x += sin(p.z * 1.8 + uTime * 2.0) * 0.16;
-            vRefl = step(p.y, uGroundY + 0.05) * exp(-d * 0.32) * 0.42;
+            vRefl = step(p.y, uGroundY + 0.05) * exp(-d * 0.34) * 0.35;
           }
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * uPixelRatio * (120.0 / max(1.0, -mv.z));
+          gl_PointSize = aSize * uPixelRatio * (110.0 / max(1.0, -mv.z));
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -458,9 +394,10 @@ export function createStageEffects(scene, sharedUniforms, textures) {
         varying float vRefl;
         void main() {
           vec4 t = texture2D(uTex, gl_PointCoord);
-          float a = t.a * uAlpha * vBright * vRefl * 0.09;
+          // 保持极轻清透微雾（0.028），让主角回归一粒粒晶莹星尘
+          float a = t.a * uAlpha * vBright * vRefl * 0.028;
           if (a < 0.002) discard;
-          gl_FragColor = vec4(vec3(0.95, 0.98, 1.0) * 1.15, a);
+          gl_FragColor = vec4(vec3(0.88, 0.94, 1.0), a);
         }
       `,
       transparent: true,
@@ -480,7 +417,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   scene.add(reflVortexMistPts);
 
   // ==========================================================
-  // 6. 阶段 3a：冰蓝幽灵光柱/锥体升腾聚树
+  // 6. 阶段 3a：冰蓝幽灵光柱升腾
   // ==========================================================
   const pCount = CFG.pillarParticles;
   const pPos = new Float32Array(pCount * 3);
@@ -641,7 +578,8 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   scene.add(sweepWavePts);
 
   // ==========================================================
-  // 8. 阶段 4：树顶璀璨圣诞大星 + 两圈同心齐发扩散波纹光环（无炸开颗粒乱飞）
+  // 8. 阶段 4：树顶璀璨圣诞星 + 两圈同心纯 3D 粒子扩散环
+  //    (初发紧簇如双圆环 -> 扩散过程中逐步散开成绚亮立体粒子的真 3D 效果，非 2D 平面贴片圈！)
   // ==========================================================
   const starUniforms = {
     uTime: sharedUniforms.uTime,
@@ -706,60 +644,121 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   starMesh.renderOrder = 6;
   scene.add(starMesh);
 
-  // 两圈同心一起爆炸扩散的清透冲击波光环（一圈圈向四周扩散）
-  const shockRingUniforms = {
-    uAlpha: { value: 0 },
-    uInnerFade: { value: 0 } // 0 -> 1 驱动双同心环一起由星核向四周极速优雅扩开
+  // 两圈 3D 粒子扩开散星环
+  const dcN = CFG.dualCrownParticles;
+  const dcPos = new Float32Array(dcN * 3);
+  const dcScatter = new Float32Array(dcN * 3);
+  const dcRingIdx = new Float32Array(dcN); // 0=外环, 1=内环
+  const dcSizes = new Float32Array(dcN);
+  const dcCols = new Float32Array(dcN * 3);
+  const dcPhases = new Float32Array(dcN);
+
+  const dcColOut1 = new THREE.Color('#ffffff');
+  const dcColOut2 = new THREE.Color('#a8e2ff');
+  const dcColIn1  = new THREE.Color('#ffe9a6');
+  const dcColIn2  = new THREE.Color('#ffc4df');
+
+  for (let i = 0; i < dcN; i++) {
+    const isInner = i % 2 === 1 ? 1.0 : 0.0;
+    const ang = rnd(0, Math.PI * 2);
+    // 初发时刻几乎全贴合在圆环上，保证开始时一眼像清晰的双圆环
+    dcPos[i * 3]     = Math.cos(ang) * (1.0 + rnd(-0.015, 0.015));
+    dcPos[i * 3 + 1] = rnd(-0.04, 0.04);
+    dcPos[i * 3 + 2] = Math.sin(ang) * (1.0 + rnd(-0.015, 0.015));
+
+    // 随扩张渐散开成真正的三维星星粒子的扰动矢量
+    const sAng = ang + rnd(-0.45, 0.45);
+    const sRad = rnd(-2.2, 3.4);
+    dcScatter[i * 3]     = Math.cos(sAng) * sRad;
+    dcScatter[i * 3 + 1] = rnd(-2.4, 2.2);
+    dcScatter[i * 3 + 2] = Math.sin(sAng) * sRad;
+
+    dcRingIdx[i] = isInner;
+    dcSizes[i] = rnd(0.28, 0.62);
+    dcPhases[i] = rnd(0, Math.PI * 2);
+
+    const c = isInner > 0.5
+      ? dcColIn1.clone().lerp(dcColIn2, rnd(0, 1))
+      : dcColOut1.clone().lerp(dcColOut2, rnd(0, 1));
+    dcCols[i * 3] = c.r; dcCols[i * 3 + 1] = c.g; dcCols[i * 3 + 2] = c.b;
+  }
+
+  const dcGeo = new THREE.BufferGeometry();
+  dcGeo.setAttribute('position', new THREE.BufferAttribute(dcPos, 3));
+  dcGeo.setAttribute('aScatter', new THREE.BufferAttribute(dcScatter, 3));
+  dcGeo.setAttribute('aRingIdx', new THREE.BufferAttribute(dcRingIdx, 1));
+  dcGeo.setAttribute('aSize', new THREE.BufferAttribute(dcSizes, 1));
+  dcGeo.setAttribute('aColor', new THREE.BufferAttribute(dcCols, 3));
+  dcGeo.setAttribute('aPhase', new THREE.BufferAttribute(dcPhases, 1));
+
+  const dualCrownUniforms = {
+    uTime: sharedUniforms.uTime,
+    uPixelRatio: sharedUniforms.uPixelRatio,
+    uExpand: { value: 0 },   // 0 -> 1 驱动双圈同时向外扩张
+    uDisperse: { value: 0 }, // 0 -> 1 从紧凑圆环逐渐分解散开成满天 3D 粒子
+    uAlpha: { value: 0 }
   };
-  const shockRingGeo = new THREE.PlaneGeometry(34.0, 34.0);
-  const shockRingMat = bindSharedUniforms(new THREE.ShaderMaterial({
-    uniforms: shockRingUniforms,
+
+  const dcMat = bindSharedUniforms(new THREE.ShaderMaterial({
+    uniforms: {
+      ...dualCrownUniforms,
+      uTex: { value: textures.glow }
+    },
     vertexShader: `
-      varying vec2 vUv;
+      attribute vec3 aScatter;
+      attribute float aRingIdx;
+      attribute float aSize;
+      attribute vec3 aColor;
+      attribute float aPhase;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uExpand;
+      uniform float uDisperse;
+      varying vec3 vColor;
+      varying float vBright;
       void main() {
-        vUv = uv - 0.5;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vColor = aColor;
+        vBright = mix(1.0, 0.52 + 0.48 * sin(uTime * 6.5 + aPhase), uDisperse);
+
+        // 两圈一齐扩开：外圈半径 0.8 -> 15.5，内圈半径 0.5 -> 11.2
+        float rScale = aRingIdx < 0.5
+          ? mix(0.8, 15.5, uExpand)
+          : mix(0.5, 11.2, uExpand);
+
+        vec3 p = vec3(position.x * rScale, position.y, position.z * rScale);
+        // 扩张越往后，颗粒散裂成真 3D 飞散星尘的幅度越大
+        p += aScatter * pow(uDisperse, 1.25);
+
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = aSize * mix(0.80, 1.12, uDisperse) * uPixelRatio * (74.0 / max(1.0, -mv.z));
+        gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
+      uniform sampler2D uTex;
       uniform float uAlpha;
-      uniform float uInnerFade;
-      varying vec2 vUv;
+      varying vec3 vColor;
+      varying float vBright;
       void main() {
-        float r = length(vUv * 2.0); // 0..1
-
-        // 第一圈（外前锋主环）与第二圈（内滞后副环）一前一后、双圈齐发扩散
-        float r1 = mix(0.04, 0.94, uInnerFade);
-        float r2 = mix(0.02, 0.72, uInnerFade);
-
-        float d1 = abs(r - r1);
-        float d2 = abs(r - r2);
-
-        // 纤细轻灵的双同心光波环（清晰看到两圈一起扩张而不过曝成粗灯管）
-        float ring1 = exp(-d1 * 185.0) * 1.10 + exp(-d1 * 48.0) * 0.18;
-        float ring2 = (exp(-d2 * 210.0) * 0.96 + exp(-d2 * 56.0) * 0.15) * smoothstep(0.05, 0.22, uInnerFade);
-
-        float mask = smoothstep(1.0, 0.85, r);
-        float a = (ring1 + ring2) * mask * uAlpha;
-        if (a < 0.003) discard;
-
-        vec3 colOuter = mix(vec3(0.80, 0.94, 1.0), vec3(1.0, 0.98, 0.92), clamp(ring1 * 0.7, 0.0, 1.0));
-        vec3 colInner = mix(vec3(1.0, 0.88, 0.94), vec3(1.0, 0.96, 0.82), clamp(ring2 * 0.7, 0.0, 1.0));
-        vec3 col = colOuter * ring1 + colInner * ring2;
-        gl_FragColor = vec4(col * 0.92 / max(0.001, ring1 + ring2), a);
+        vec4 t = texture2D(uTex, gl_PointCoord);
+        float a = t.a * uAlpha * vBright;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(vColor * 1.65, a);
       }
     `,
     transparent: true,
     blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide
-  }), shockRingUniforms);
+    depthWrite: false
+  }), dualCrownUniforms);
 
-  const shockRingMesh = new THREE.Mesh(shockRingGeo, shockRingMat);
-  shockRingMesh.position.set(0, CFG.treeBaseY + H + 0.25, 0);
-  shockRingMesh.rotation.set(Math.PI * 0.40, 0, -0.06);
-  shockRingMesh.renderOrder = 6;
-  scene.add(shockRingMesh);
+  // 负 X 倾角 (-0.18 rad) 让仰视视角 (~+0.25 rad) 正好与环面形成 ~24° 立体倾角，
+  // 清晰看见水平双同心粒子波纹一齐扩散并散作漫天星尘，绝不再切边成横线！
+  const dualCrownPoints = new THREE.Points(dcGeo, dcMat);
+  dualCrownPoints.position.set(0, CFG.treeBaseY + H + 0.25, 0);
+  dualCrownPoints.rotation.x = -0.18;
+  dualCrownPoints.frustumCulled = false;
+  dualCrownPoints.renderOrder = 6;
+  scene.add(dualCrownPoints);
 
   return {
     orbMesh,
@@ -770,14 +769,13 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     updateStage1Dust,
     dustLife,
     dustGeo,
-    upperCleanRingMesh,
+    upperRingPoints,
     upperRingUniforms,
-    vortexCylinderMesh,
-    vortexCylUniforms,
     vortexMistUniforms,
     pillarUniforms,
     sweepWaveUniforms,
     starUniforms,
-    shockRingUniforms
+    dualCrownPoints,
+    dualCrownUniforms
   };
 }

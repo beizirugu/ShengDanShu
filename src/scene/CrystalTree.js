@@ -89,15 +89,16 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
       targetPos[i * 3 + 1] = CFG.treeBaseY + yNorm * H;
       targetPos[i * 3 + 2] = r * Math.sin(theta);
 
-      // 阶段 2：3D 镂空立体圆柱漩涡侧壁（中空柱壁上下伸展 8.6 单位，可看清圆柱凹面内壁！）
-      const hCyl = rnd(0, 1);
-      const isOuterSplash = rnd(0, 1) > 0.84;
-      const vRad = isOuterSplash
-        ? rnd(16.5, maxExpR + 1.5)
-        : (11.5 + hCyl * 3.8 + rnd(-1.8, 3.2)); // 中空立柱环壁，中心留空
-      const vAng = rnd(0, Math.PI * 2);
+      // 阶段 2：纯晶莹颗粒构成的 3D 广域螺旋星云碗（中心轻镂空，旋臂粒子自然抬升形成 3D 深度，绝非白墙）
+      const arm = i % 5;
+      const isOuterArc = rnd(0, 1) > 0.78;
+      const vRad = isOuterArc
+        ? rnd(15.0, maxExpR + 1.5)
+        : 2.2 + Math.pow(rnd(0, 1), 0.90) * (maxExpR * 0.85);
+      const vAng = (arm / 5) * Math.PI * 2 + vRad * 0.36 + rnd(-0.62, 0.62);
+      const cupRaise = Math.pow(clamp01(vRad / maxExpR), 1.35) * 3.8 + rnd(-0.65, 1.15);
       vortexPos[i * 3]     = vRad * Math.cos(vAng);
-      vortexPos[i * 3 + 1] = CFG.groundY + 0.25 + (isOuterSplash ? rnd(0.2, 5.5) : hCyl * 8.6);
+      vortexPos[i * 3 + 1] = CFG.groundY + 0.35 + cupRaise;
       vortexPos[i * 3 + 2] = vRad * Math.sin(vAng);
 
       randomAttr[i * 4]     = rnd(0, Math.PI * 2);
@@ -346,108 +347,283 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   reflectionGroup.add(reflMistPoints);
 
   // ----------------------------------------------------------
-  // 2. 380 颗定制 3D 球面高光着色装饰球（浅粉水晶球、香槟金球、冰蓝珍珠）
+  // 2. 16,500 颗细微粒子精雕的“高辨识度小型圣诞树真实饰品”（浅薄荷绿、浅樱粉、浅奶黄、浅蜜桃、浅薰衣草、珍珠白）
+  //    尺寸精巧适中（世界尺度 ~0.46–0.70 单位，保持小物感且能清晰看清每一枚铃铛、星花、礼盒、拐杖糖、蝴蝶结与珍珠挂链）
   // ----------------------------------------------------------
-  const oCount = CFG.treeOrnaments;
-  const oPos = new Float32Array(oCount * 3);
-  const oCols = new Float32Array(oCount * 3);
-  const oSizes = new Float32Array(oCount);
-  const oHFracs = new Float32Array(oCount);
+  const dTotal = CFG.treeDecorParticles;
+  const dPos = new Float32Array(dTotal * 3);
+  const dCols = new Float32Array(dTotal * 3);
+  const dSizes = new Float32Array(dTotal);
+  const dHFracs = new Float32Array(dTotal);
+  const dPhases = new Float32Array(dTotal);
 
-  const ornPalettes = [
-    new THREE.Color('#ff98c4'), // 柔雾浅粉球
-    new THREE.Color('#ffbedb'), // 樱花珍珠粉球
-    new THREE.Color('#ffd36b'), // 暖香槟金饰球
-    new THREE.Color('#9cdbff'), // 冰浅蓝琉璃球
-    new THREE.Color('#e2c8ff')  // 柔紫晶球
+  const pastelDecorPal = [
+    new THREE.Color('#ffadd6'), // 浅樱粉
+    new THREE.Color('#9effdf'), // 浅薄荷冰绿
+    new THREE.Color('#fff49e'), // 浅奶黄香草
+    new THREE.Color('#ffc9b5'), // 浅蜜桃粉橘
+    new THREE.Color('#e0bfff'), // 浅丁香薰衣草
+    new THREE.Color('#9be8ff')  // 浅天空晶蓝
   ];
+  const pearlWhite = new THREE.Color('#ffffff');
 
-  for (let i = 0; i < oCount; i++) {
-    const kBot = Math.min(layers - 1, Math.floor((1.0 - Math.pow(rnd(0, 1), 0.80)) * layers));
+  let dCursor = 0;
+  function pushDecorPt(x, y, z, color, size, hFrac) {
+    if (dCursor >= dTotal) return;
+    dPos[dCursor * 3]     = x;
+    dPos[dCursor * 3 + 1] = y;
+    dPos[dCursor * 3 + 2] = z;
+    dCols[dCursor * 3]     = color.r;
+    dCols[dCursor * 3 + 1] = color.g;
+    dCols[dCursor * 3 + 2] = color.b;
+    dSizes[dCursor] = size;
+    dHFracs[dCursor] = clamp01(hFrac);
+    dPhases[dCursor] = rnd(0, Math.PI * 2);
+    dCursor++;
+  }
+
+  function sampleBoughAnchor(kBot, rhoMin, rhoMax) {
     const tierStart = kBot / layers;
     const tierSpan = 1.0 / layers;
-    const rho = rnd(0.54, 0.98);
+    const rho = rnd(rhoMin, rhoMax);
     const numBoughs = Math.round(12 - kBot * 0.55);
     const theta = rnd(0, Math.PI * 2);
     const lobe = 0.72 + 0.28 * (0.5 + 0.5 * Math.cos(theta * numBoughs + kBot * 0.68));
     const yInTier = 1.0 - rho * 0.74 - Math.pow(rho, 1.75) * 0.48;
     const yNorm = clamp01(tierStart + tierSpan * yInTier);
-
     const tierOverallY = tierStart + tierSpan * 0.5;
     const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.88) * 0.89;
     const tierFlare = 0.22 + 0.98 * Math.pow(rho, 0.76);
-    const r = Math.max(0.16, R * coneAtTier * tierFlare * lobe);
-
-    oPos[i * 3]     = r * Math.cos(theta);
-    oPos[i * 3 + 1] = CFG.treeBaseY + yNorm * H - 0.08;
-    oPos[i * 3 + 2] = r * Math.sin(theta);
-    oHFracs[i] = yNorm;
-
-    const c = ornPalettes[i % ornPalettes.length];
-    oCols[i * 3] = c.r; oCols[i * 3 + 1] = c.g; oCols[i * 3 + 2] = c.b;
-    oSizes[i] = rnd(0.68, 1.25) * (1.0 - yNorm * 0.28);
+    const r = Math.max(0.22, R * coneAtTier * tierFlare * lobe + 0.10);
+    return {
+      x: r * Math.cos(theta),
+      y: CFG.treeBaseY + yNorm * H,
+      z: r * Math.sin(theta),
+      theta,
+      yNorm
+    };
   }
 
-  const ornGeo = new THREE.BufferGeometry();
-  ornGeo.setAttribute('position', new THREE.BufferAttribute(oPos, 3));
-  ornGeo.setAttribute('aColor', new THREE.BufferAttribute(oCols, 3));
-  ornGeo.setAttribute('aSize', new THREE.BufferAttribute(oSizes, 1));
-  ornGeo.setAttribute('aHeightFrac', new THREE.BufferAttribute(oHFracs, 1));
+  // A) 150 枚可清晰辨识的浅色粒子迷你四角/六角雪花星饰 (~0.48 单位小巧清晰)
+  for (let s = 0; s < 150; s++) {
+    const kBot = Math.min(layers - 1, Math.floor((1.0 - Math.pow(rnd(0, 1), 0.82)) * layers));
+    const a = sampleBoughAnchor(kBot, 0.72, 1.02);
+    const col = pastelDecorPal[(s * 3) % pastelDecorPal.length];
+    const tx = -Math.sin(a.theta), tz = Math.cos(a.theta);
+    const sc = rnd(0.42, 0.58) * (1.0 - a.yNorm * 0.22);
 
-  const ornamentMat = bindSharedUniforms(new THREE.ShaderMaterial({
-    uniforms: {
-      uPixelRatio: sharedUniforms.uPixelRatio,
-      uSweep: { value: 0 },
-      uAlpha: { value: 0 }
-    },
-    vertexShader: `
-      attribute vec3 aColor;
-      attribute float aSize;
-      attribute float aHeightFrac;
-      uniform float uPixelRatio;
-      uniform float uSweep;
-      varying vec3 vColor;
-      varying float vReveal;
-      void main() {
-        vColor = aColor;
-        vReveal = smoothstep(aHeightFrac * 0.84, aHeightFrac * 0.84 + 0.16, uSweep);
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * vReveal * uPixelRatio * (108.0 / max(1.0, -mv.z));
-        gl_Position = projectionMatrix * mv;
+    pushDecorPt(a.x, a.y, a.z, pearlWhite, 0.24, a.yNorm);
+    for (const step of [-1.0, -0.66, -0.33, 0.33, 0.66, 1.0]) {
+      pushDecorPt(a.x + tx * step * sc, a.y, a.z + tz * step * sc, col, 0.16, a.yNorm);
+      pushDecorPt(a.x, a.y + step * sc * 1.12, a.z, col, 0.16, a.yNorm);
+    }
+    for (const sx of [-0.55, 0.55]) {
+      for (const sy of [-0.55, 0.55]) {
+        pushDecorPt(a.x + tx * sx * sc, a.y + sy * sc, a.z + tz * sx * sc, col, 0.15, a.yNorm);
       }
-    `,
-    fragmentShader: `
-      uniform float uAlpha;
-      varying vec3 vColor;
-      varying float vReveal;
-      void main() {
-        // 程序化真 3D 球面法线光照 + 菲涅耳缘光 + 右上/左上高光镜面点
-        vec2 uv = gl_PointCoord * 2.0 - 1.0;
-        float r2 = dot(uv, uv);
-        if (r2 > 1.0) discard;
+    }
+  }
 
-        float nz = sqrt(max(0.0, 1.0 - r2));
-        vec3 normal = vec3(uv.x, -uv.y, nz);
-        vec3 lightDir = normalize(vec3(-0.45, 0.55, 0.70));
-        float diff = max(0.25, dot(normal, lightDir));
-        vec3 halfVec = normalize(lightDir + vec3(0.0, 0.0, 1.0));
-        float spec = pow(max(0.0, dot(normal, halfVec)), 28.0);
-        float rim = pow(1.0 - nz, 2.5);
+  // B) 180 个浅色粒子精致小铃铛/圣诞吊坠（顶环 + 弧钟腰 + 伞沿 + 小钟锤，清晰轮廓）
+  for (let b = 0; b < 180; b++) {
+    const kBot = Math.min(layers - 2, Math.floor((1.0 - Math.pow(rnd(0, 1), 0.82)) * (layers - 1)));
+    const a = sampleBoughAnchor(kBot, 0.70, 1.00);
+    const col = pastelDecorPal[(b + 2) % pastelDecorPal.length];
+    const tx = -Math.sin(a.theta), tz = Math.cos(a.theta);
+    const sc = rnd(0.36, 0.50) * (1.0 - a.yNorm * 0.22);
 
-        vec3 shade = vColor * (0.45 + 0.80 * diff + 0.35 * rim) + vec3(1.0) * spec * 1.15;
-        float edge = smoothstep(1.0, 0.76, sqrt(r2));
-        float a = edge * vReveal * uAlpha * 0.94;
-        if (a < 0.01) discard;
-        gl_FragColor = vec4(shade, a);
+    pushDecorPt(a.x, a.y, a.z, pearlWhite, 0.18, a.yNorm);
+    pushDecorPt(a.x + tx * sc * 0.24, a.y - sc * 0.32, a.z + tz * sc * 0.24, col, 0.16, a.yNorm);
+    pushDecorPt(a.x - tx * sc * 0.24, a.y - sc * 0.32, a.z - tz * sc * 0.24, col, 0.16, a.yNorm);
+    pushDecorPt(a.x + tx * sc * 0.42, a.y - sc * 0.72, a.z + tz * sc * 0.42, col, 0.16, a.yNorm);
+    pushDecorPt(a.x - tx * sc * 0.42, a.y - sc * 0.72, a.z - tz * sc * 0.42, col, 0.16, a.yNorm);
+    for (const bx of [-0.75, -0.38, 0.0, 0.38, 0.75]) {
+      pushDecorPt(a.x + tx * bx * sc, a.y - sc * 1.12, a.z + tz * bx * sc, col, 0.17, a.yNorm);
+    }
+    pushDecorPt(a.x, a.y - sc * 1.45, a.z, pearlWhite, 0.22, a.yNorm);
+  }
+
+  // C) 160 个浅色粒子迷你蝴蝶结（左右结耳 + 中心结 + 两根小垂带）
+  for (let w = 0; w < 160; w++) {
+    const kBot = Math.min(layers - 2, Math.floor((1.0 - Math.pow(rnd(0, 1), 0.82)) * (layers - 1)));
+    const a = sampleBoughAnchor(kBot, 0.66, 0.96);
+    const col = pastelDecorPal[w % pastelDecorPal.length];
+    const tx = -Math.sin(a.theta), tz = Math.cos(a.theta);
+    const sc = rnd(0.36, 0.50);
+
+    pushDecorPt(a.x, a.y, a.z, pearlWhite, 0.22, a.yNorm);
+    for (const side of [-1, 1]) {
+      pushDecorPt(a.x + tx * side * sc * 0.45, a.y + sc * 0.34, a.z + tz * side * sc * 0.45, col, 0.16, a.yNorm);
+      pushDecorPt(a.x + tx * side * sc * 0.85, a.y + sc * 0.22, a.z + tz * side * sc * 0.85, col, 0.17, a.yNorm);
+      pushDecorPt(a.x + tx * side * sc * 0.85, a.y - sc * 0.16, a.z + tz * side * sc * 0.85, col, 0.17, a.yNorm);
+      pushDecorPt(a.x + tx * side * sc * 0.45, a.y - sc * 0.24, a.z + tz * side * sc * 0.45, col, 0.16, a.yNorm);
+      // 垂带尾
+      pushDecorPt(a.x + tx * side * sc * 0.28, a.y - sc * 0.58, a.z + tz * side * sc * 0.28, col, 0.15, a.yNorm);
+      pushDecorPt(a.x + tx * side * sc * 0.42, a.y - sc * 0.96, a.z + tz * side * sc * 0.42, col, 0.15, a.yNorm);
+    }
+  }
+
+  // D) 140 个迷你小礼物盒 & 拐杖糖（白粉相间小拐杖、浅色带蝴蝶丝带小方盒）
+  for (let g = 0; g < 140; g++) {
+    const kBot = Math.min(layers - 2, Math.floor((1.0 - Math.pow(rnd(0, 1), 0.85)) * (layers - 1)));
+    const a = sampleBoughAnchor(kBot, 0.68, 0.96);
+    const colBox = pastelDecorPal[(g + 1) % pastelDecorPal.length];
+    const colRibbon = pastelDecorPal[(g + 4) % pastelDecorPal.length];
+    const tx = -Math.sin(a.theta), tz = Math.cos(a.theta);
+
+    if (g % 2 === 0) {
+      // 小礼物方盒轮廓 + 十字丝带（仅 ~0.42 单位大小）
+      const hs = 0.21;
+      for (const u of [-1, 0, 1]) {
+        for (const v of [-1, 0, 1]) {
+          const isRib = (u === 0 || v === 0);
+          pushDecorPt(a.x + tx * u * hs, a.y + v * hs, a.z + tz * u * hs, isRib ? colRibbon : colBox, isRib ? 0.17 : 0.15, a.yNorm);
+        }
       }
-    `,
-    transparent: true,
-    depthWrite: false
-  }), { uPixelRatio: sharedUniforms.uPixelRatio });
+      pushDecorPt(a.x + tx * 0.10, a.y + hs * 1.45, a.z + tz * 0.10, colRibbon, 0.16, a.yNorm);
+      pushDecorPt(a.x - tx * 0.10, a.y + hs * 1.45, a.z - tz * 0.10, colRibbon, 0.16, a.yNorm);
+    } else {
+      // 小拐杖糖（浅樱粉/浅薄荷与珍珠白交替）
+      const sc = 0.22;
+      const hookPts = [
+        [0, 1.0], [0.45, 1.35], [0.95, 1.1], [1.0, 0.5],
+        [1.0, 0.0], [1.0, -0.5], [1.0, -1.0], [1.0, -1.5]
+      ];
+      hookPts.forEach(([px, py], pi) => {
+        pushDecorPt(a.x + tx * px * sc, a.y + py * sc, a.z + tz * px * sc, pi % 2 === 0 ? colBox : pearlWhite, 0.17, a.yNorm);
+      });
+    }
+  }
 
-  const ornamentPts = new THREE.Points(ornGeo, ornamentMat);
-  ornamentPts.renderOrder = 3;
-  treeGroup.add(ornamentPts);
+  // E) 220 个清透小水晶彩球（浅色珍珠环形装饰）
+  for (let o = 0; o < 220; o++) {
+    const kBot = Math.min(layers - 1, Math.floor((1.0 - Math.pow(rnd(0, 1), 0.80)) * layers));
+    const a = sampleBoughAnchor(kBot, 0.60, 0.98);
+    const col = pastelDecorPal[(o + 3) % pastelDecorPal.length];
+    const rad = rnd(0.20, 0.28) * (1.0 - a.yNorm * 0.22);
+    pushDecorPt(a.x, a.y, a.z, pearlWhite, 0.21, a.yNorm);
+    for (let p = 0; p < 10; p++) {
+      const pa = (p / 10) * Math.PI * 2;
+      pushDecorPt(
+        a.x + Math.cos(pa) * rad,
+        a.y + Math.sin(pa) * rad * 0.92,
+        a.z + Math.sin(pa + 0.8) * rad * 0.65,
+        col,
+        0.16,
+        a.yNorm
+      );
+    }
+  }
+
+  // F) 10 层垂坠浅色珍珠链（细腻均匀分布在各松枝层间）
+  const remain = Math.max(0, dTotal - dCursor);
+  const chainLayers = layers - 1;
+  const ptsPerLayer = Math.floor(remain / chainLayers);
+  for (let kBot = 0; kBot < chainLayers; kBot++) {
+    const tierStart = kBot / layers;
+    const tierSpan = 1.0 / layers;
+    const tierOverallY = tierStart + tierSpan * 0.35;
+    const coneAtTier = 1.0 - Math.pow(tierOverallY, 0.88) * 0.89;
+    const numBoughs = Math.round(12 - kBot * 0.55);
+    const colChain = pastelDecorPal[(kBot + 5) % pastelDecorPal.length];
+    const colAlt = pastelDecorPal[(kBot + 1) % pastelDecorPal.length];
+
+    for (let m = 0; m < ptsPerLayer; m++) {
+      const f = m / ptsPerLayer;
+      const theta = f * Math.PI * 2;
+      const swagDip = Math.abs(Math.sin(theta * (numBoughs * 0.5) + kBot * 0.34));
+      const yNorm = clamp01(tierStart + tierSpan * (0.28 - swagDip * 0.26));
+      const r = Math.max(0.22, R * coneAtTier * (0.95 + 0.08 * (1.0 - swagDip)));
+      const col = (m % 4 === 0) ? colAlt : colChain;
+      pushDecorPt(
+        r * Math.cos(theta) + rnd(-0.02, 0.02),
+        CFG.treeBaseY + yNorm * H,
+        r * Math.sin(theta) + rnd(-0.02, 0.02),
+        col,
+        rnd(0.15, 0.22),
+        yNorm
+      );
+    }
+  }
+
+  const decorGeo = new THREE.BufferGeometry();
+  decorGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+  decorGeo.setAttribute('aColor', new THREE.BufferAttribute(dCols, 3));
+  decorGeo.setAttribute('aSize', new THREE.BufferAttribute(dSizes, 1));
+  decorGeo.setAttribute('aHeightFrac', new THREE.BufferAttribute(dHFracs, 1));
+  decorGeo.setAttribute('aPhase', new THREE.BufferAttribute(dPhases, 1));
+
+  const decorUniforms = {
+    uTime: sharedUniforms.uTime,
+    uPixelRatio: sharedUniforms.uPixelRatio,
+    uGroundY: sharedUniforms.uGroundY,
+    uSweep: { value: 0 },
+    uAlpha: { value: 0 }
+  };
+
+  function makeDecorMat(isReflection) {
+    return bindSharedUniforms(new THREE.ShaderMaterial({
+      uniforms: {
+        ...decorUniforms,
+        uTex: { value: textures.glowSharp },
+        uIsReflection: { value: isReflection ? 1.0 : 0.0 }
+      },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aHeightFrac;
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uGroundY;
+        uniform float uSweep;
+        uniform float uIsReflection;
+        varying vec3 vColor;
+        varying float vReveal;
+        void main() {
+          vColor = aColor;
+          float reveal = smoothstep(aHeightFrac * 0.84, aHeightFrac * 0.84 + 0.16, uSweep);
+          float sparkle = 0.72 + 0.28 * sin(uTime * 2.6 + aPhase);
+          vReveal = reveal * sparkle;
+
+          vec3 p = position;
+          if (uIsReflection > 0.5) {
+            p.y = uGroundY - (p.y - uGroundY);
+            float depth = max(0.0, uGroundY - p.y);
+            p.x += sin(aPhase * 13.0) * (0.06 + depth * 0.04) + sin(p.z * 1.5 + uTime * 1.4) * 0.08;
+            vReveal *= step(p.y, uGroundY + 0.05) * exp(-depth * 0.28) * smoothstep(5.2, 0.5, depth) * 0.52;
+          }
+
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = aSize * reveal * uPixelRatio * (108.0 / max(1.0, -mv.z));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uTex;
+        uniform float uAlpha;
+        varying vec3 vColor;
+        varying float vReveal;
+        void main() {
+          vec4 t = texture2D(uTex, gl_PointCoord);
+          float a = t.a * vReveal * uAlpha;
+          if (a < 0.008) discard;
+          gl_FragColor = vec4(vColor * 1.58, a);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }), decorUniforms);
+  }
+
+  const decorPts = new THREE.Points(decorGeo, makeDecorMat(false));
+  decorPts.renderOrder = 4;
+  treeGroup.add(decorPts);
+
+  const reflDecorPts = new THREE.Points(decorGeo, makeDecorMat(true));
+  reflDecorPts.renderOrder = 0;
+  reflectionGroup.add(reflDecorPts);
 
   // ----------------------------------------------------------
   // 3. 1,850 颗暖金、浅粉、冰蓝闪烁彩灯
@@ -758,7 +934,175 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   addOrganicGarlandRibbon('#ffe594', '#ffbe4d', 0.0, 0.8, 0.036);
   addOrganicGarlandRibbon('#ffc6e0', '#b8e4ff', Math.PI * 0.92, 3.1, 0.032);
 
+  // ----------------------------------------------------------
+  // 5. 真正的 3D 冰晶细节层
+  //    粒子负责空气感，这一层负责可读的体积、反光面和前后遮挡。
+  // ----------------------------------------------------------
+  const detailGroup = new THREE.Group();
+
+  const shardMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.22,
+    metalness: 0.14,
+    emissive: 0x17476c,
+    emissiveIntensity: 0.72,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    flatShading: true
+  });
+  const shardGeo = new THREE.OctahedronGeometry(0.28, 0);
+  const shardCount = 118;
+  const shards = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
+  const shardDummy = new THREE.Object3D();
+  const shardPalette = [
+    new THREE.Color('#9fe5ff'),
+    new THREE.Color('#d9f5ff'),
+    new THREE.Color('#ffd98a'),
+    new THREE.Color('#ffb9d9')
+  ];
+  for (let i = 0; i < shardCount; i++) {
+    const h = 0.06 + (i / shardCount) * 0.86 + rnd(-0.026, 0.026);
+    const cone = 1.0 - Math.pow(clamp01(h), 0.86) * 0.90;
+    const angle = rnd(0, Math.PI * 2) + h * 7.6;
+    const radius = Math.max(0.30, R * cone * rnd(0.56, 0.98));
+    shardDummy.position.set(
+      Math.cos(angle) * radius,
+      CFG.treeBaseY + h * H + rnd(-0.18, 0.18),
+      Math.sin(angle) * radius
+    );
+    shardDummy.rotation.set(rnd(-0.8, 0.8), angle + rnd(-0.5, 0.5), rnd(-0.8, 0.8));
+    const sx = rnd(0.48, 0.92);
+    shardDummy.scale.set(sx, rnd(1.05, 2.10), sx * rnd(0.72, 1.08));
+    shardDummy.updateMatrix();
+    shards.setMatrixAt(i, shardDummy.matrix);
+    shards.setColorAt(i, shardPalette[i % shardPalette.length]);
+  }
+  shards.instanceMatrix.needsUpdate = true;
+  if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
+  shards.renderOrder = 3;
+  detailGroup.add(shards);
+
+  // 立体挂球：低面数水晶球 + 金属小挂环，远看是光点，近看能读出物件。
+  const baubleMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.16,
+    metalness: 0.34,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.12,
+    emissive: 0x301c2d,
+    emissiveIntensity: 0.46,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+  const baubleGeo = new THREE.IcosahedronGeometry(0.20, 1);
+  const baubleCount = 38;
+  const baubles = new THREE.InstancedMesh(baubleGeo, baubleMat, baubleCount);
+  const hookMat = new THREE.MeshStandardMaterial({
+    color: 0xffd27c,
+    emissive: 0x6e3f12,
+    emissiveIntensity: 0.44,
+    metalness: 0.72,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+  const hookGeo = new THREE.TorusGeometry(0.105, 0.018, 6, 12);
+  const hooks = new THREE.InstancedMesh(hookGeo, hookMat, baubleCount);
+  const baubleDummy = new THREE.Object3D();
+  const hookDummy = new THREE.Object3D();
+  const baublePalette = [
+    new THREE.Color('#ff9fc7'),
+    new THREE.Color('#86dfff'),
+    new THREE.Color('#ffd36e'),
+    new THREE.Color('#e2b8ff')
+  ];
+  for (let i = 0; i < baubleCount; i++) {
+    const h = 0.12 + (i / baubleCount) * 0.72 + rnd(-0.028, 0.028);
+    const cone = 1.0 - Math.pow(clamp01(h), 0.88) * 0.89;
+    const angle = i * 2.39996 + rnd(-0.18, 0.18);
+    const radius = Math.max(0.40, R * cone * rnd(0.79, 1.02));
+    const x = Math.cos(angle) * radius;
+    const y = CFG.treeBaseY + h * H;
+    const z = Math.sin(angle) * radius;
+    baubleDummy.position.set(x, y, z);
+    baubleDummy.rotation.set(rnd(-0.22, 0.22), angle, rnd(-0.22, 0.22));
+    const scale = rnd(0.78, 1.18);
+    baubleDummy.scale.setScalar(scale);
+    baubleDummy.updateMatrix();
+    baubles.setMatrixAt(i, baubleDummy.matrix);
+    baubles.setColorAt(i, baublePalette[i % baublePalette.length]);
+
+    hookDummy.position.set(x, y + 0.235 * scale, z);
+    hookDummy.rotation.set(Math.PI / 2, 0, angle);
+    hookDummy.scale.setScalar(scale);
+    hookDummy.updateMatrix();
+    hooks.setMatrixAt(i, hookDummy.matrix);
+  }
+  baubles.instanceMatrix.needsUpdate = true;
+  hooks.instanceMatrix.needsUpdate = true;
+  if (baubles.instanceColor) baubles.instanceColor.needsUpdate = true;
+  baubles.renderOrder = 5;
+  hooks.renderOrder = 5;
+  detailGroup.add(baubles, hooks);
+
+  // 五角星使用挤出几何，而不是一张始终朝向镜头的 billboard。
+  const starShape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const rad = i % 2 === 0 ? 0.62 : 0.27;
+    const x = Math.cos(a) * rad;
+    const y = Math.sin(a) * rad;
+    if (i === 0) starShape.moveTo(x, y);
+    else starShape.lineTo(x, y);
+  }
+  starShape.closePath();
+  const starGeo = new THREE.ExtrudeGeometry(starShape, {
+    depth: 0.18,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    bevelSize: 0.055,
+    bevelThickness: 0.045,
+    curveSegments: 2
+  });
+  starGeo.center();
+  const starMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffd875,
+    emissive: 0xff9d32,
+    emissiveIntensity: 1.55,
+    metalness: 0.35,
+    roughness: 0.18,
+    clearcoat: 0.92,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+  const starMesh = new THREE.Mesh(starGeo, starMat);
+  starMesh.position.set(0, CFG.treeBaseY + H + 0.56, 0.06);
+  starMesh.rotation.z = 0.10;
+  starMesh.scale.setScalar(1.14);
+  starMesh.renderOrder = 6;
+  detailGroup.add(starMesh);
+
+  function setDetailState(alpha, progress) {
+    const reveal = clamp01(progress);
+    const base = clamp01(alpha);
+    const objectReveal = clamp01((reveal - 0.05) / 0.30);
+    shardMat.opacity = base * objectReveal * (0.16 + reveal * 0.48);
+    baubleMat.opacity = base * objectReveal * 0.92;
+    hookMat.opacity = base * objectReveal * 0.88;
+    starMat.opacity = base * clamp01((reveal - 0.92) / 0.08);
+    detailGroup.rotation.y = Math.sin(sharedUniforms.uTime.value * 0.16) * 0.018;
+  }
+
+  setDetailState(0, 0);
+
   scene.add(treeGroup);
+  treeGroup.add(detailGroup);
   scene.add(reflectionGroup);
 
   return {
@@ -766,7 +1110,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     reflectionGroup,
     treeUniforms,
     fairyUniforms,
-    ornamentMat,
-    ribbonUniforms
+    decorUniforms,
+    ribbonUniforms,
+    setDetailState
   };
 }
