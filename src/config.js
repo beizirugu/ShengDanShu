@@ -10,27 +10,27 @@ export const CFG = {
   treeHeight: 18.2,
   treeBaseRadius: 8.0,
   treeLayers: 11,
-  treeParticles: 84000,
-  treeInnerParticles: 24000,
-  treeCoreWisps: 8500,
-  treeDecorParticles: 16500, // 粒子雕琢的真实小型圣诞饰品：微星、吊坠、铃铛、蝴蝶结、珍珠链
-  fairyLights: 1850,
+  treeParticles: 56000,
+  treeInnerParticles: 14000,
+  treeCoreWisps: 5000,
+  treeDecorParticles: 9000, // 粒子雕琢的真实小型圣诞饰品：微星、吊坠、铃铛、蝴蝶结、珍珠链
+  fairyLights: 1200,
   spiralTurns: 3.85,
 
   // 阶段 1–4 特效规模
   stage1Turns: 2.35,
   explosionRadius: 26.5,     // 3D 广域星云粒子旋涡扩展半径
   upperRingRadius: 25.0,
-  upperRingParticles: 6000,  // 上方：初发成洁白纤环 -> 随扩张散作粒子消失
-  dualCrownParticles: 4800,  // 树顶：初发成双同心环 -> 齐扩渐变晶莹分散粒子
-  vortexMistPuffs: 1200,
-  pillarParticles: 6500,
+  upperRingParticles: 3600,  // 上方：初发成洁白纤环 -> 随扩张散作粒子消失
+  dualCrownParticles: 2800,  // 树顶：初发成双同心环 -> 齐扩渐变晶莹分散粒子
+  vortexMistPuffs: 700,
+  pillarParticles: 3800,
 
   // 环境参数
   groundY: -1.65,
-  starCount: 3200,
-  snowCount: 9500,
-  ambientDustCount: 900,
+  starCount: 2200,
+  snowCount: 5200,
+  ambientDustCount: 550,
 
   // 全域多形态真实烟花参数
   // 烟花使用较小的预分配池和射线数，避免多朵烟花同时绽放时压满 GPU。
@@ -45,9 +45,9 @@ export const CFG = {
   treeRotSpeed: 0.13,
 
   // 电影级柔和色调映射与节制泛光（保留粉/金/冰蓝细腻层次与高可读性）
-  bloomStrength: 0.50,
-  bloomRadius: 0.38,
-  bloomThreshold: 0.68,
+  bloomStrength: 0.38,
+  bloomRadius: 0.30,
+  bloomThreshold: 0.76,
   exposure: 1.05
 };
 

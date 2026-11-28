@@ -982,18 +982,23 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   detailGroup.add(shards);
 
   // 立体挂球：低面数水晶球 + 金属小挂环，远看是光点，近看能读出物件。
-  const baubleMat = new THREE.MeshBasicMaterial({
-    // 不依赖实例色/物理灯光，Cloudflare 端也保持明亮的暖金挂球。
-    color: 0xffd166,
+  // 分批使用四种材质，保留实例化性能，同时让球体拥有真实高光和明确色彩。
+  const baubleColors = [0xffc85c, 0xff9fc7, 0x86dfff, 0xd9b8ff];
+  const baubleMats = baubleColors.map((color) => new THREE.MeshPhongMaterial({
+    color,
+    emissive: new THREE.Color(color).multiplyScalar(0.24),
+    emissiveIntensity: 0.95,
+    specular: 0xffffff,
+    shininess: 110,
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    toneMapped: false,
-    blending: THREE.NormalBlending
-  });
-  const baubleGeo = new THREE.IcosahedronGeometry(0.25, 1);
+    toneMapped: false
+  }));
+  const baubleGeo = new THREE.SphereGeometry(0.23, 12, 8);
   const baubleCount = 52;
-  const baubles = new THREE.InstancedMesh(baubleGeo, baubleMat, baubleCount);
+  const baubleBatchSize = Math.ceil(baubleCount / baubleMats.length);
+  const baubleBatches = baubleMats.map((material) => new THREE.InstancedMesh(baubleGeo, material, baubleBatchSize));
   const hookMat = new THREE.MeshBasicMaterial({
     color: 0xffd27c,
     transparent: true,
@@ -1005,12 +1010,6 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   const hooks = new THREE.InstancedMesh(hookGeo, hookMat, baubleCount);
   const baubleDummy = new THREE.Object3D();
   const hookDummy = new THREE.Object3D();
-  const baublePalette = [
-    new THREE.Color('#ff9fc7'),
-    new THREE.Color('#86dfff'),
-    new THREE.Color('#ffd36e'),
-    new THREE.Color('#e2b8ff')
-  ];
   for (let i = 0; i < baubleCount; i++) {
     const h = 0.12 + (i / baubleCount) * 0.72 + rnd(-0.028, 0.028);
     const cone = 1.0 - Math.pow(clamp01(h), 0.88) * 0.89;
@@ -1024,7 +1023,9 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     const scale = rnd(0.96, 1.34);
     baubleDummy.scale.setScalar(scale);
     baubleDummy.updateMatrix();
-    baubles.setMatrixAt(i, baubleDummy.matrix);
+    const batchIndex = i % baubleBatches.length;
+    const batchSlot = Math.floor(i / baubleBatches.length);
+    baubleBatches[batchIndex].setMatrixAt(batchSlot, baubleDummy.matrix);
 
     hookDummy.position.set(x, y + 0.235 * scale, z);
     hookDummy.rotation.set(Math.PI / 2, 0, angle);
@@ -1032,11 +1033,13 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     hookDummy.updateMatrix();
     hooks.setMatrixAt(i, hookDummy.matrix);
   }
-  baubles.instanceMatrix.needsUpdate = true;
+  baubleBatches.forEach((batch) => {
+    batch.instanceMatrix.needsUpdate = true;
+    batch.renderOrder = 5;
+  });
   hooks.instanceMatrix.needsUpdate = true;
-  baubles.renderOrder = 5;
   hooks.renderOrder = 5;
-  detailGroup.add(baubles, hooks);
+  detailGroup.add(...baubleBatches, hooks);
 
   // 五角星使用挤出几何，而不是一张始终朝向镜头的 billboard。
   const starShape = new THREE.Shape();
@@ -1081,7 +1084,9 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     const base = clamp01(alpha);
     const objectReveal = clamp01((reveal - 0.05) / 0.30);
     shardMat.opacity = base * objectReveal * (0.16 + reveal * 0.48);
-    baubleMat.opacity = base * objectReveal * 0.92;
+    baubleMats.forEach((material) => {
+      material.opacity = base * objectReveal * 0.98;
+    });
     hookMat.opacity = base * objectReveal * 0.88;
     starMat.opacity = base * clamp01((reveal - 0.92) / 0.08);
     detailGroup.rotation.y = Math.sin(sharedUniforms.uTime.value * 0.16) * 0.018;
