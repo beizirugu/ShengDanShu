@@ -11,11 +11,12 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
   const pool = [];
 
   const palettes = [
-    [new THREE.Color('#ffd978'), new THREE.Color('#ff9a38')], // 暖鎏金
-    [new THREE.Color('#ffffff'), new THREE.Color('#9cd4ff')], // 银白冰蓝
-    [new THREE.Color('#66e0ff'), new THREE.Color('#2488ff')], // 冰青蓝
-    [new THREE.Color('#38f5ae'), new THREE.Color('#14b580')], // 薄荷翡翠绿
-    [new THREE.Color('#d8b2ff'), new THREE.Color('#9668ff')]  // 柔雾淡紫罗兰
+    [new THREE.Color('#ffd978'), new THREE.Color('#ff9a38')], // 0: 暖鎏金
+    [new THREE.Color('#ffffff'), new THREE.Color('#9cd4ff')], // 1: 银白冰蓝
+    [new THREE.Color('#66e0ff'), new THREE.Color('#2488ff')], // 2: 冰青蓝
+    [new THREE.Color('#38f5ae'), new THREE.Color('#14b580')], // 3: 薄荷翡翠绿
+    [new THREE.Color('#d8b2ff'), new THREE.Color('#9668ff')], // 4: 柔雾淡紫罗兰
+    [new THREE.Color('#fff9de'), new THREE.Color('#ffd87a')]  // 5: 皇室香槟星银（专用于树顶星冠庆祝烟花）
   ];
 
   function createInstance() {
@@ -82,12 +83,12 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
           vec3 pos = uOrigin + aVelocity * disp;
           pos.y -= 0.5 * 1.85 * t * t; // 柔和重力微弯下坠
 
-          float shimmer = mix(1.0, 0.42 + 0.58 * sin(age * 24.0 + aPhase), smoothstep(0.40, 0.95, life));
-          float lifeEnv = smoothstep(0.0, 0.04, age) * pow(1.0 - life, 1.48);
+          float shimmer = mix(1.0, 0.56 + 0.44 * sin(age * 15.0 + aPhase), smoothstep(0.45, 0.96, life));
+          float lifeEnv = smoothstep(0.0, 0.04, age) * pow(1.0 - life, 1.38);
 
-          // 尾部渐隐、头部高亮炽热
-          vColor = aColor * mix(0.42, 1.55, aAlong);
-          vAlpha = lifeEnv * pow(aAlong, 0.78) * shimmer * 0.95;
+          // 尾部渐隐、头部高亮炽热，丝滑连续
+          vColor = aColor * mix(0.48, 1.55, aAlong);
+          vAlpha = lifeEnv * pow(aAlong, 0.72) * shimmer * 0.96;
 
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
         }
@@ -227,9 +228,9 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
             gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
             return;
           }
-          vAlpha = smoothstep(0.0, 0.04, age) * exp(-age * 6.8);
+          vAlpha = smoothstep(0.0, 0.03, age) * exp(-age * 9.5);
           vec4 mv = modelViewMatrix * vec4(uOrigin, 1.0);
-          gl_PointSize = (24.0 + age * 36.0) * uPixelRatio * (145.0 / max(1.0, -mv.z));
+          gl_PointSize = (10.0 + age * 14.0) * uPixelRatio * (120.0 / max(1.0, -mv.z));
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -239,7 +240,7 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
         varying float vAlpha;
         void main() {
           vec4 t = texture2D(uTex, gl_PointCoord);
-          gl_FragColor = vec4(uFlashColor * 1.55, t.a * vAlpha * 0.85);
+          gl_FragColor = vec4(uFlashColor * 1.25, t.a * vAlpha * 0.48);
         }
       `,
       transparent: true,
@@ -293,7 +294,7 @@ export function createFireworkSystem(scene, sharedUniforms, textures) {
     const tPhase = inst.tipGeo.attributes.aPhase.array;
 
     const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    const trailSpan = isInner ? 0.34 : 0.48;
+    const trailSpan = isInner ? 0.40 : 0.56;
 
     for (let r = 0; r < rayCount; r++) {
       const fy = 1 - (r / Math.max(1, rayCount - 1)) * 2;

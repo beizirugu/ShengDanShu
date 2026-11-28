@@ -2,18 +2,19 @@ import * as THREE from 'three';
 import { CFG, rnd, clamp01, bindSharedUniforms } from '../config.js';
 
 /**
- * 阶段 1–4 精准编排特效（对标参考视频 00:00 – 00:08 逐帧视觉）：
- * 1) 阶段 1 (0.0s–2.8s): 耀眼白色光球 + 水平冰蓝变形镜头炫光 + 连续光滑白光螺旋轨迹 + 抖落星尘
- * 2) 阶段 2 (2.8s–4.8s): 巨型高空 3D 白色粒子星环 + 底部庞大乳白银河星云雾团与镜面反光
- * 3) 阶段 3 (4.8s–7.2s): 冰蓝幽灵光柱升腾
- * 4) 阶段 4 (8.0s–9.0s): 树顶璀璨衍射圣诞大星（十字 + 45° 六/八芒射线）+ 倾斜实体白色冲击波光环
+ * 阶段 1–4 精准编排特效（全面对标参考视频 00:00 – 00:08 每一帧视觉）：
+ * 1) 阶段 1 (0.0s–2.65s): 耀眼白金能量球 + 宽幅冰蓝变形炫光 + 舒展弯曲连续星轨 + 飘落星尘
+ * 2) 阶段 2 (2.65s–4.75s): 接近全屏边缘的巨型高空粒子星环 + 宽幅银河星云漩涡 + 镜面水波倒影
+ * 3) 阶段 3a (4.75s–5.95s): 冰蓝幽灵光柱升腾汇聚成圣诞树轮廓
+ * 4) 阶段 3b (5.90s–8.00s): 自下而上攀升的点亮光浪粒子环（逐层唤醒雪晶与彩灯）
+ * 5) 阶段 4 (7.95s–9.10s): 全部点亮后树顶圣诞大星爆发 + 锐利晶体冲击波光环 + 顶部四散星芒粒子
  */
 export function createStageEffects(scene, sharedUniforms, textures) {
   const H = CFG.treeHeight;
   const R = CFG.treeBaseRadius;
 
   // ==========================================================
-  // 1. 阶段 1：能量光球 + 水平冰蓝变形镜头炫光 (Anamorphic Flare)
+  // 1. 阶段 1：能量光球 + 水平冰蓝变形镜头炫光
   // ==========================================================
   const orbFlareUniforms = {
     uTime: sharedUniforms.uTime,
@@ -22,7 +23,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     uOrbScale: { value: 1.0 }
   };
 
-  const orbGeo = new THREE.PlaneGeometry(28.0, 5.4);
+  const orbGeo = new THREE.PlaneGeometry(30.0, 6.2);
   const orbMat = bindSharedUniforms(new THREE.ShaderMaterial({
     uniforms: orbFlareUniforms,
     vertexShader: `
@@ -42,23 +43,23 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       varying vec2 vUv;
       void main() {
         vec2 p = vUv * 2.0;
-        vec2 cp = vec2(p.x * (28.0 / 5.4), p.y) / max(0.2, uOrbScale);
+        vec2 cp = vec2(p.x * (30.0 / 6.2), p.y) / max(0.2, uOrbScale);
         float r = length(cp);
 
-        float pulse = 1.0 + 0.12 * sin(uTime * 11.0);
-        float core = exp(-r * 5.8 / pulse) * 2.4;
-        float halo = exp(-r * 1.9 / pulse) * 0.78;
+        float pulse = 1.0 + 0.10 * sin(uTime * 11.0);
+        float core = exp(-r * 8.6 / pulse) * 2.25;
+        float halo = exp(-r * 2.45 / pulse) * 0.68;
 
-        // 贯穿视野的锐利水平冰蓝变形炫光（左右两端柔和淡出至 0，避免平面边缘裁切）
-        float hEdge = smoothstep(1.0, 0.58, abs(p.x));
-        float streakCore = exp(-abs(p.y) * 42.0) * exp(-abs(p.x) * 2.8) * hEdge * uFlareAlpha * 1.65;
-        float streakGlow = exp(-abs(p.y) * 11.0) * exp(-abs(p.x) * 1.9) * hEdge * uFlareAlpha * 0.55;
+        // 水平与垂直平面边缘均平滑羽化至 0，彻底避免任何边角裁剪痕
+        float edgeMask = smoothstep(1.0, 0.56, abs(p.x)) * smoothstep(1.0, 0.62, abs(p.y));
+        float streakCore = exp(-abs(p.y) * 46.0) * exp(-abs(p.x) * 2.6) * edgeMask * uFlareAlpha * 1.65;
+        float streakGlow = exp(-abs(p.y) * 12.0) * exp(-abs(p.x) * 1.85) * edgeMask * uFlareAlpha * 0.54;
 
         vec3 white   = vec3(1.0, 0.99, 0.96);
         vec3 iceBlue = vec3(0.42, 0.80, 1.0);
 
         vec3 col = white * (core + halo) + iceBlue * (streakCore + streakGlow);
-        float a = clamp((core + halo + streakCore + streakGlow) * uAlpha, 0.0, 1.0);
+        float a = clamp((core + halo + streakCore + streakGlow) * edgeMask * uAlpha, 0.0, 1.0);
         if (a < 0.004) discard;
         gl_FragColor = vec4(col, a);
       }
@@ -73,19 +74,20 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   scene.add(orbMesh);
 
   // ==========================================================
-  // 2. 阶段 1：丝滑连续白色螺旋轨迹光丝 (TubeGeometry 曲线)
+  // 2. 阶段 1：优雅自然弯曲的白色螺旋光丝 (柔和截面丝带 + 高密飘散星尘)
   // ==========================================================
   const curvePts = [];
-  const curveSamples = 180;
+  const curveSamples = 200;
   for (let i = 0; i <= curveSamples; i++) {
     const t = i / curveSamples;
-    const y = CFG.treeBaseY + 0.35 + t * (H - 0.1);
-    const r = R * (1.0 - t * 0.95) * 0.92;
-    const ang = t * CFG.stage1Turns * Math.PI * 2;
+    const y = CFG.treeBaseY + 0.25 + t * (H + 0.05) + Math.sin(t * Math.PI * 5.0) * 0.22 * (1.0 - t);
+    const waveR = 1.0 + 0.09 * Math.sin(t * Math.PI * 6.0);
+    const r = Math.max(0.06, R * (1.0 - Math.pow(t, 0.92) * 0.95) * 1.06 * waveR);
+    const ang = t * CFG.stage1Turns * Math.PI * 2 + Math.sin(t * 7.0) * 0.14;
     curvePts.push(new THREE.Vector3(r * Math.cos(ang), y, r * Math.sin(ang)));
   }
   const stage1Curve = new THREE.CatmullRomCurve3(curvePts);
-  const stage1TubeGeo = new THREE.TubeGeometry(stage1Curve, 420, 0.055, 6, false);
+  const stage1TubeGeo = new THREE.TubeGeometry(stage1Curve, 460, 0.062, 8, false);
 
   const stage1LineUniforms = {
     uHead: { value: 0 },
@@ -95,24 +97,33 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     uniforms: stage1LineUniforms,
     vertexShader: `
       varying float vU;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
       void main() {
         vU = uv.x;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
       uniform float uHead;
       uniform float uAlpha;
       varying float vU;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
       void main() {
         if (vU > uHead) discard;
         float behind = uHead - vU;
-        // 连续白光光丝：前端高亮纯白，尾端柔和淡出（还原视频 00:01-00:02）
+        float ndv = clamp(abs(dot(normalize(vNormalView), normalize(vViewDir))), 0.0, 1.0);
+        float softEdge = pow(ndv, 1.45);
         float fade = smoothstep(0.92, 0.0, behind);
         float headFlare = exp(-behind * 18.0);
-        vec3 col = mix(vec3(0.75, 0.90, 1.0), vec3(1.0), clamp(fade + headFlare, 0.0, 1.0));
-        float a = (0.28 + 0.72 * fade + 0.5 * headFlare) * uAlpha;
-        gl_FragColor = vec4(col * 1.4, a);
+        vec3 col = mix(vec3(0.74, 0.90, 1.0), vec3(1.0), clamp(fade + headFlare, 0.0, 1.0));
+        float a = softEdge * (0.28 + 0.72 * fade + 0.55 * headFlare) * uAlpha;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(col * 1.45, a);
       }
     `,
     transparent: true,
@@ -125,9 +136,9 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   scene.add(stage1Tube);
 
   // ==========================================================
-  // 3. 阶段 1：光球轨迹抖落飘散星尘粒子池 (1600 细腻微粒)
+  // 3. 阶段 1：光球与光浪抖落星尘粒子池 (2,400 细腻微粒)
   // ==========================================================
-  const dustCount = 1600;
+  const dustCount = 2400;
   const dustPos = new Float32Array(dustCount * 3);
   const dustVel = [];
   const dustLife = new Float32Array(dustCount);
@@ -139,11 +150,11 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     dustPos[i * 3] = dustPos[i * 3 + 1] = dustPos[i * 3 + 2] = -999;
     dustVel.push({ x: 0, y: 0, z: 0 });
     dustLife[i] = 0;
-    dustSizes[i] = rnd(0.18, 0.48);
-    const ice = rnd(0, 1) > 0.42;
+    dustSizes[i] = rnd(0.16, 0.42);
+    const ice = rnd(0, 1) > 0.40;
     dustCols[i * 3]     = ice ? 0.68 : 1.0;
-    dustCols[i * 3 + 1] = ice ? 0.88 : 0.98;
-    dustCols[i * 3 + 2] = 1.0;
+    dustCols[i * 3 + 1] = ice ? 0.88 : 0.96;
+    dustCols[i * 3 + 2] = ice ? 1.0 : 0.88;
   }
 
   const dustGeo = new THREE.BufferGeometry();
@@ -168,7 +179,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
         vLife = aLife;
         vColor = aColor;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * (0.4 + 0.6 * aLife) * uPixelRatio * (64.0 / max(1.0, -mv.z));
+        gl_PointSize = aSize * (0.4 + 0.6 * aLife) * uPixelRatio * (62.0 / max(1.0, -mv.z));
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -178,9 +189,9 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       varying vec3 vColor;
       void main() {
         vec4 t = texture2D(uTex, gl_PointCoord);
-        float a = t.a * vLife * 0.90;
+        float a = t.a * vLife * 0.92;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(vColor * 1.4, a);
+        gl_FragColor = vec4(vColor * 1.42, a);
       }
     `,
     transparent: true,
@@ -193,16 +204,16 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   dustPoints.renderOrder = 5;
   scene.add(dustPoints);
 
-  function emitStage1Dust(x, y, z, count = 6) {
+  function emitStage1Dust(x, y, z, count = 8, spread = 0.25) {
     for (let k = 0; k < count; k++) {
       const i = dustCursor;
       dustCursor = (dustCursor + 1) % dustCount;
-      dustPos[i * 3]     = x + rnd(-0.22, 0.22);
-      dustPos[i * 3 + 1] = y + rnd(-0.22, 0.22);
-      dustPos[i * 3 + 2] = z + rnd(-0.22, 0.22);
-      dustVel[i].x = rnd(-1.4, 1.4);
-      dustVel[i].y = rnd(-1.6, 0.35);
-      dustVel[i].z = rnd(-1.4, 1.4);
+      dustPos[i * 3]     = x + rnd(-spread, spread);
+      dustPos[i * 3 + 1] = y + rnd(-spread * 0.7, spread * 0.7);
+      dustPos[i * 3 + 2] = z + rnd(-spread, spread);
+      dustVel[i].x = rnd(-1.5, 1.5);
+      dustVel[i].y = rnd(-1.6, 0.55);
+      dustVel[i].z = rnd(-1.5, 1.5);
       dustLife[i] = 1.0;
     }
   }
@@ -210,7 +221,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   function updateStage1Dust(dt) {
     for (let i = 0; i < dustCount; i++) {
       if (dustLife[i] > 0) {
-        dustLife[i] = Math.max(0, dustLife[i] - dt * 0.56);
+        dustLife[i] = Math.max(0, dustLife[i] - dt * 0.58);
         dustVel[i].y -= dt * 1.25;
         dustPos[i * 3]     += dustVel[i].x * dt;
         dustPos[i * 3 + 1] += dustVel[i].y * dt;
@@ -222,7 +233,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   }
 
   // ==========================================================
-  // 4. 阶段 2：巨型高空 3D 白色粒子星环（对标视频 00:03）
+  // 4. 阶段 2：全屏边界级 3D 白色粒子爆炸星环 (9,000 细腻微粒，扩至视口边缘)
   // ==========================================================
   const upperN = CFG.upperRingParticles;
   const upperPos = new Float32Array(upperN * 3);
@@ -230,14 +241,16 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   const upperPhases = new Float32Array(upperN);
   for (let i = 0; i < upperN; i++) {
     const a = rnd(0, Math.PI * 2);
-    // 径向与高度采用近似高斯分布，消除环边缘生硬矩形切边
-    const radialSpread = (rnd(-1, 1) + rnd(-1, 1)) * 0.085;
-    const rBand = 1.0 + radialSpread;
-    const yBand = (rnd(-1, 1) + rnd(-1, 1)) * 0.48;
+    // 旋臂聚簇 + 高斯弥散带，呈现宏大立体动态爆炸粒子环，而非规整光滑圆环
+    const cluster = Math.sin(a * 6.0) * 0.04;
+    const isStray = rnd(0, 1) > 0.85;
+    const radialSpread = isStray ? rnd(-0.22, 0.16) : (rnd(-1, 1) + rnd(-1, 1)) * 0.095;
+    const rBand = 1.0 + radialSpread + cluster;
+    const yBand = isStray ? rnd(-1.65, 1.65) : (rnd(-1, 1) + rnd(-1, 1)) * 0.52;
     upperPos[i * 3]     = Math.cos(a) * rBand;
     upperPos[i * 3 + 1] = yBand;
     upperPos[i * 3 + 2] = Math.sin(a) * rBand;
-    upperSizes[i] = rnd(0.20, 0.52);
+    upperSizes[i] = isStray ? rnd(0.24, 0.56) : rnd(0.16, 0.42);
     upperPhases[i] = rnd(0, Math.PI * 2);
   }
   const upperGeo = new THREE.BufferGeometry();
@@ -264,10 +277,10 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       uniform float uScale;
       varying float vBright;
       void main() {
-        vBright = 0.65 + 0.35 * sin(uTime * 4.5 + aPhase);
+        vBright = 0.62 + 0.38 * sin(uTime * 4.8 + aPhase);
         vec3 p = vec3(position.x * uScale, position.y, position.z * uScale);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = aSize * uPixelRatio * (74.0 / max(1.0, -mv.z));
+        gl_PointSize = aSize * uPixelRatio * (70.0 / max(1.0, -mv.z));
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -279,7 +292,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
         vec4 t = texture2D(uTex, gl_PointCoord);
         float a = t.a * uAlpha * vBright;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(vec3(0.92, 0.96, 1.0) * 1.45, a);
+        gl_FragColor = vec4(vec3(0.95, 0.98, 1.0) * 1.68, a);
       }
     `,
     transparent: true,
@@ -288,28 +301,28 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   }), upperRingUniforms);
 
   const upperRingPoints = new THREE.Points(upperGeo, upperMat);
-  upperRingPoints.position.set(0, CFG.treeBaseY + H * 0.60, 0);
-  // 0.28 rad 前倾角确保在透视相机下展开为清晰的 3D 立体椭圆星环（对标视频 00:03）
-  upperRingPoints.rotation.x = 0.28;
+  upperRingPoints.position.set(0, CFG.treeBaseY + H * 0.66, 0);
+  upperRingPoints.rotation.x = 0.25;
   upperRingPoints.frustumCulled = false;
   upperRingPoints.renderOrder = 5;
   scene.add(upperRingPoints);
 
   // ==========================================================
-  // 5. 阶段 2：底部庞大银河星云漩涡体积雾团 + 镜面反光 (对标 00:03-00:04)
+  // 5. 阶段 2：全屏尺度银河星云漩涡体积雾团 + 冰面反光 (2,200 雾团)
   // ==========================================================
   const mistN = CFG.vortexMistPuffs;
   const mistPos = new Float32Array(mistN * 3);
   const mistSizes = new Float32Array(mistN);
   const mistPhases = new Float32Array(mistN);
+  const maxExpR = CFG.explosionRadius;
   for (let i = 0; i < mistN; i++) {
     const arm = i % 5;
-    const rad = 0.4 + Math.pow(rnd(0, 1), 1.15) * 14.2;
-    const ang = (arm / 5) * Math.PI * 2 + rad * 0.46 + rnd(-0.72, 0.72);
+    const rad = 0.4 + Math.pow(rnd(0, 1), 1.02) * maxExpR;
+    const ang = (arm / 5) * Math.PI * 2 + rad * 0.34 + rnd(-0.74, 0.74);
     mistPos[i * 3]     = rad * Math.cos(ang);
-    mistPos[i * 3 + 1] = CFG.treeBaseY + 0.50 + (1.0 - clamp01(rad / 14.5)) * 1.75 + rnd(-0.55, 0.55);
+    mistPos[i * 3 + 1] = CFG.treeBaseY + 0.48 + (1.0 - clamp01(rad / maxExpR)) * 2.1 + rnd(-0.55, 0.65);
     mistPos[i * 3 + 2] = rad * Math.sin(ang);
-    mistSizes[i] = rnd(3.2, 6.8);
+    mistSizes[i] = rnd(3.2, 7.2);
     mistPhases[i] = rnd(0, Math.PI * 2);
   }
   const vortexMistGeo = new THREE.BufferGeometry();
@@ -331,7 +344,8 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       uniforms: {
         ...vortexMistUniforms,
         uTex: { value: textures.mist },
-        uIsReflection: { value: isReflection ? 1.0 : 0.0 }
+        uIsReflection: { value: isReflection ? 1.0 : 0.0 },
+        uMaxR: { value: maxExpR }
       },
       vertexShader: `
         attribute float aSize;
@@ -342,6 +356,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
         uniform float uScale;
         uniform float uSpin;
         uniform float uIsReflection;
+        uniform float uMaxR;
         varying float vBright;
         varying float vRefl;
         void main() {
@@ -350,14 +365,14 @@ export function createStageEffects(scene, sharedUniforms, textures) {
           vec3 p = position;
           p.xz = mat2(c, -s, s, c) * (p.xz * uScale);
           p.y += sin(uTime * 2.5 + aPhase) * 0.25;
-          float rNorm = length(position.xz) / 14.5;
-          vBright = (0.72 + 0.28 * sin(uTime * 3.0 + aPhase)) * smoothstep(1.05, 0.45, rNorm);
+          float rNorm = length(position.xz) / max(1.0, uMaxR);
+          vBright = (0.72 + 0.28 * sin(uTime * 3.0 + aPhase)) * smoothstep(1.06, 0.42, rNorm);
           vRefl = 1.0;
           if (uIsReflection > 0.5) {
             p.y = uGroundY - (p.y - uGroundY);
             float d = max(0.0, uGroundY - p.y);
-            p.x += sin(p.z * 1.8 + uTime * 2.0) * 0.14;
-            vRefl = step(p.y, uGroundY + 0.05) * exp(-d * 0.35) * 0.36;
+            p.x += sin(p.z * 1.8 + uTime * 2.0) * 0.16;
+            vRefl = step(p.y, uGroundY + 0.05) * exp(-d * 0.36) * 0.34;
           }
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_PointSize = aSize * uPixelRatio * (135.0 / max(1.0, -mv.z));
@@ -371,9 +386,9 @@ export function createStageEffects(scene, sharedUniforms, textures) {
         varying float vRefl;
         void main() {
           vec4 t = texture2D(uTex, gl_PointCoord);
-          float a = t.a * uAlpha * vBright * vRefl * 0.105;
+          float a = t.a * uAlpha * vBright * vRefl * 0.155;
           if (a < 0.002) discard;
-          gl_FragColor = vec4(vec3(0.95, 0.97, 1.0), a);
+          gl_FragColor = vec4(vec3(0.96, 0.98, 1.0) * 1.25, a);
         }
       `,
       transparent: true,
@@ -393,7 +408,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   scene.add(reflVortexMistPts);
 
   // ==========================================================
-  // 6. 阶段 3：冰蓝幽灵光柱/锥体升腾 (对标视频 00:05)
+  // 6. 阶段 3a：冰蓝幽灵光柱/锥体升腾聚树 (6,200 微粒)
   // ==========================================================
   const pCount = CFG.pillarParticles;
   const pPos = new Float32Array(pCount * 3);
@@ -402,13 +417,13 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   const pPhases = new Float32Array(pCount);
   for (let i = 0; i < pCount; i++) {
     const hFrac = rnd(0, 1);
-    const r = R * (1.0 - hFrac * 0.88) * 0.56 * Math.sqrt(rnd(0, 1));
+    const r = R * (1.0 - hFrac * 0.88) * 0.62 * Math.sqrt(rnd(0, 1));
     const a = rnd(0, Math.PI * 2);
     pPos[i * 3]     = r * Math.cos(a);
     pPos[i * 3 + 1] = CFG.treeBaseY + 0.2;
     pPos[i * 3 + 2] = r * Math.sin(a);
     pTargetY[i] = CFG.treeBaseY + hFrac * H;
-    pSizes[i] = rnd(0.55, 1.45);
+    pSizes[i] = rnd(0.45, 1.25);
     pPhases[i] = rnd(0, Math.PI * 2);
   }
   const pillarGeo = new THREE.BufferGeometry();
@@ -441,11 +456,11 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       void main() {
         vec3 p = position;
         p.y = mix(uBaseY + 0.2, aTargetY, uLift);
-        float swirl = uTime * 0.75 + aPhase;
+        float swirl = uTime * 0.78 + aPhase;
         p.xz = mat2(cos(swirl), -sin(swirl), sin(swirl), cos(swirl)) * p.xz;
         vBright = 0.65 + 0.35 * sin(uTime * 3.0 + aPhase);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = aSize * uPixelRatio * (82.0 / max(1.0, -mv.z));
+        gl_PointSize = aSize * uPixelRatio * (80.0 / max(1.0, -mv.z));
         gl_Position = projectionMatrix * mv;
       }
     `,
@@ -455,7 +470,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       varying float vBright;
       void main() {
         vec4 t = texture2D(uTex, gl_PointCoord);
-        float a = t.a * uAlpha * vBright * 0.24;
+        float a = t.a * uAlpha * vBright * 0.22;
         if (a < 0.002) discard;
         gl_FragColor = vec4(vec3(0.62, 0.86, 1.0) * 1.25, a);
       }
@@ -469,7 +484,92 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   scene.add(mistPillar);
 
   // ==========================================================
-  // 7. 阶段 4：树顶璀璨圣诞大星 + 倾斜实体白色冲击波光环（对标视频 00:08）
+  // 7. 阶段 3b：自下而上点亮圣诞树时的环形上升星芒扫描波
+  // ==========================================================
+  const sweepN = 1600;
+  const swAng = new Float32Array(sweepN);
+  const swRadOff = new Float32Array(sweepN);
+  const swYOff = new Float32Array(sweepN);
+  const swSizes = new Float32Array(sweepN);
+  const swDummy = new Float32Array(sweepN * 3);
+  for (let i = 0; i < sweepN; i++) {
+    swAng[i] = rnd(0, Math.PI * 2);
+    swRadOff[i] = rnd(0.84, 1.14);
+    swYOff[i] = rnd(-0.65, 0.55);
+    swSizes[i] = rnd(0.22, 0.54);
+  }
+  const sweepGeo = new THREE.BufferGeometry();
+  sweepGeo.setAttribute('position', new THREE.BufferAttribute(swDummy, 3));
+  sweepGeo.setAttribute('aAng', new THREE.BufferAttribute(swAng, 1));
+  sweepGeo.setAttribute('aRadOff', new THREE.BufferAttribute(swRadOff, 1));
+  sweepGeo.setAttribute('aYOff', new THREE.BufferAttribute(swYOff, 1));
+  sweepGeo.setAttribute('aSize', new THREE.BufferAttribute(swSizes, 1));
+
+  const sweepWaveUniforms = {
+    uTime: sharedUniforms.uTime,
+    uPixelRatio: sharedUniforms.uPixelRatio,
+    uProgress: { value: 0 },
+    uAlpha: { value: 0 },
+    uBaseY: { value: CFG.treeBaseY },
+    uHeight: { value: H },
+    uRadius: { value: R }
+  };
+  const sweepWaveMat = bindSharedUniforms(new THREE.ShaderMaterial({
+    uniforms: {
+      ...sweepWaveUniforms,
+      uTex: { value: textures.glow }
+    },
+    vertexShader: `
+      attribute float aAng;
+      attribute float aRadOff;
+      attribute float aYOff;
+      attribute float aSize;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uProgress;
+      uniform float uBaseY;
+      uniform float uHeight;
+      uniform float uRadius;
+      varying float vBright;
+      void main() {
+        float t = clamp(uProgress, 0.0, 1.0);
+        float curR = uRadius * (1.0 - pow(t, 0.94) * 0.92) * aRadOff + 0.12;
+        float ang = aAng + uTime * 2.4;
+        vec3 p = vec3(
+          curR * cos(ang),
+          uBaseY + t * uHeight + aYOff * (1.0 - t * 0.5),
+          curR * sin(ang)
+        );
+        vBright = 0.65 + 0.35 * sin(uTime * 8.0 + aAng * 3.0);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (74.0 / max(1.0, -mv.z));
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uTex;
+      uniform float uAlpha;
+      varying float vBright;
+      void main() {
+        vec4 t = texture2D(uTex, gl_PointCoord);
+        float a = t.a * uAlpha * vBright;
+        if (a < 0.004) discard;
+        vec3 col = mix(vec3(0.68, 0.92, 1.0), vec3(1.0, 0.92, 0.72), vBright * 0.5);
+        gl_FragColor = vec4(col * 1.45, a);
+      }
+    `,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }), sweepWaveUniforms);
+
+  const sweepWavePts = new THREE.Points(sweepGeo, sweepWaveMat);
+  sweepWavePts.frustumCulled = false;
+  sweepWavePts.renderOrder = 5;
+  scene.add(sweepWavePts);
+
+  // ==========================================================
+  // 8. 阶段 4：树顶璀璨圣诞大星 + 锐利晶体星爆冲击波环（搭配真 3D 顶部烟花）
   // ==========================================================
   const starUniforms = {
     uTime: sharedUniforms.uTime,
@@ -477,7 +577,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     uBurstBoost: { value: 0 }
   };
 
-  const starGeo = new THREE.PlaneGeometry(9.6, 9.6);
+  const starGeo = new THREE.PlaneGeometry(10.0, 10.0);
   const starMat = bindSharedUniforms(new THREE.ShaderMaterial({
     uniforms: starUniforms,
     vertexShader: `
@@ -498,21 +598,19 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       void main() {
         vec2 p = vUv * 2.0;
         float r = length(p);
-        float breath = 1.0 + 0.11 * sin(uTime * 2.8) + uBurstBoost * 0.72;
+        float breath = 1.0 + 0.11 * sin(uTime * 2.8) + uBurstBoost * 0.80;
 
-        float core = exp(-r * 34.0 / breath) * 2.4;
-        float innerHalo = exp(-r * 12.5 / breath) * 0.48;
-        float outerAura = exp(-r * 4.0) * 0.15 * smoothstep(1.0, 0.35, r);
+        float core = exp(-r * 34.0 / breath) * 2.5;
+        float innerHalo = exp(-r * 13.0 / breath) * 0.48;
+        float outerAura = exp(-r * 4.2) * 0.14 * smoothstep(1.0, 0.35, r);
 
-        // 水平与垂直锐利主衍射射线
-        float hSpike = exp(-abs(p.y) * 210.0) * exp(-abs(p.x) * (2.5 / breath)) * 1.95;
-        float vSpike = exp(-abs(p.x) * 210.0) * exp(-abs(p.y) * (2.9 / breath)) * 1.85;
+        float hSpike = exp(-abs(p.y) * 215.0) * exp(-abs(p.x) * (2.4 / breath)) * 2.0;
+        float vSpike = exp(-abs(p.x) * 215.0) * exp(-abs(p.y) * (2.8 / breath)) * 1.9;
 
-        // 清晰鲜明的 45° 斜向次级衍射射线（还原视频 00:08-00:12）
         float c45 = 0.70710678;
         vec2 d1 = vec2(p.x * c45 - p.y * c45, p.x * c45 + p.y * c45);
-        float diagA = exp(-abs(d1.y) * 235.0) * exp(-abs(d1.x) * (5.2 / breath)) * 1.25;
-        float diagB = exp(-abs(d1.x) * 235.0) * exp(-abs(d1.y) * (5.2 / breath)) * 1.25;
+        float diagA = exp(-abs(d1.y) * 240.0) * exp(-abs(d1.x) * (5.0 / breath)) * 1.28;
+        float diagB = exp(-abs(d1.x) * 240.0) * exp(-abs(d1.y) * (5.0 / breath)) * 1.28;
 
         float total = (core + innerHalo + outerAura + hSpike + vSpike + diagA + diagB)
                     * smoothstep(1.0, 0.65, r);
@@ -523,7 +621,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
 
         float alpha = clamp(total * uAlpha, 0.0, 1.0);
         if (alpha < 0.003) discard;
-        gl_FragColor = vec4(col * (1.08 + uBurstBoost * 0.75), alpha);
+        gl_FragColor = vec4(col * (1.08 + uBurstBoost * 0.78), alpha);
       }
     `,
     transparent: true,
@@ -536,12 +634,12 @@ export function createStageEffects(scene, sharedUniforms, textures) {
   starMesh.renderOrder = 6;
   scene.add(starMesh);
 
-  // 实体发光椭圆冲击波环（直接复刻视频 00:08 中围绕星冠展开的明亮倾斜白色光环）
+  // 锐利细洁晶体光环冲击波（纤细清透不过曝，避免遮挡树顶烟花绽放）
   const shockRingUniforms = {
     uAlpha: { value: 0 },
     uInnerFade: { value: 0 }
   };
-  const shockRingGeo = new THREE.PlaneGeometry(16.0, 16.0);
+  const shockRingGeo = new THREE.PlaneGeometry(13.0, 13.0);
   const shockRingMat = bindSharedUniforms(new THREE.ShaderMaterial({
     uniforms: shockRingUniforms,
     vertexShader: `
@@ -556,16 +654,16 @@ export function createStageEffects(scene, sharedUniforms, textures) {
       uniform float uInnerFade;
       varying vec2 vUv;
       void main() {
-        float r = length(vUv * 2.0); // 0 .. 1
-        float ringR = mix(0.14, 0.88, uInnerFade);
+        float r = length(vUv * 2.0);
+        float ringR = mix(0.10, 0.90, uInnerFade);
         float dist = abs(r - ringR);
-        float coreRing = exp(-dist * 34.0) * 2.15;
-        float glowRing = exp(-dist * 10.0) * 0.65;
+        float coreRing = exp(-dist * 96.0) * 0.92;
+        float glowRing = exp(-dist * 26.0) * 0.16;
         float mask = smoothstep(1.0, 0.84, r);
         float a = (coreRing + glowRing) * mask * uAlpha;
         if (a < 0.003) discard;
-        vec3 col = mix(vec3(0.84, 0.95, 1.0), vec3(1.0), clamp(coreRing, 0.0, 1.0));
-        gl_FragColor = vec4(col * 1.55, a);
+        vec3 col = mix(vec3(0.78, 0.92, 1.0), vec3(1.0, 0.98, 0.92), clamp(coreRing, 0.0, 1.0));
+        gl_FragColor = vec4(col * 0.95, a);
       }
     `,
     transparent: true,
@@ -593,6 +691,7 @@ export function createStageEffects(scene, sharedUniforms, textures) {
     upperRingUniforms,
     vortexMistUniforms,
     pillarUniforms,
+    sweepWaveUniforms,
     starUniforms,
     shockRingUniforms
   };

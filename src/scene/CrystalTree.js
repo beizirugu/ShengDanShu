@@ -3,11 +3,11 @@ import { CFG, rnd, clamp01, bindSharedUniforms } from '../config.js';
 
 /**
  * 构建 3D 冰晶粒子圣诞树主体：
- * 1) 24,000 颗 9 层错落垂坠松枝冰晶粒子（含阶段 2-4 GPU 形态平滑插值）
- * 2) 4,500 颗内部体积柔光微粒（赋予树冠通透结晶光感）
- * 3) 860 颗暖香槟金与冰蓝宝石彩灯（随螺旋流光自下而上点亮）
- * 4) 2 条真正连续顺滑的 3D TubeGeometry 发光螺旋丝带 + 边缘星尘
- * 5) 同步旋转与水平波纹扰动的冰面镜面倒影组
+ * 1) 60,000 颗 9 层错落垂坠松枝冰晶微粒：全屏漩涡爆发 -> 聚拢升腾 -> 先汇集成暗银冰晶树轮廓 -> 再自下而上璀璨点亮
+ * 2) 6,500 颗内部柔光体积微粒
+ * 3) 1,450 颗暖香槟金与冰蓝彩灯（随自下而上点亮波浪渐次点亮）
+ * 4) 2 条自然弯曲起伏（波浪垂坠感）的丝光星尘螺旋飘带（柔边高斯管芯 + 2,400 伴随星尘微粒）
+ * 5) 柔和雾化波纹冰面倒影（去除生硬直线倒影，保留晶莹散点与微光波纹反射）
  */
 export function createCrystalTree(scene, sharedUniforms, textures) {
   const H = CFG.treeHeight;
@@ -22,7 +22,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     uVortexCondense: { value: 0 },
     uVortexSpin: { value: 0 },
     uPillarLift: { value: 0 },
-    uCrystalSweep: { value: 0 },
+    uGatherTree: { value: 0 },     // 先汇聚成形（未完全点亮，暗冰蓝剪影粒子树）
+    uLightSweep: { value: 0 },     // 再自下而上光浪点亮全树
     uAlpha: { value: 0 },
     uTreeHeight: { value: H },
     uTreeBaseY: { value: CFG.treeBaseY },
@@ -30,7 +31,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   };
 
   // ----------------------------------------------------------
-  // 1. 生成 24,000 树体冰晶粒子几何数据
+  // 1. 生成 60,000 超细腻冰晶微粒（支持全屏级爆炸坐标 -> 聚拢树体）
   // ----------------------------------------------------------
   function buildFoliageGeometry(count, isMistCore) {
     const targetPos = new Float32Array(count * 3);
@@ -42,6 +43,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     const colCore = new THREE.Color('#9fd0ff');
     const colMid  = new THREE.Color('#eaf5ff');
     const colTip  = new THREE.Color('#ffffff');
+
+    const maxExpR = CFG.explosionRadius; // ~23.8，接近全屏左右边缘
 
     for (let i = 0; i < count; i++) {
       const kBot = Math.min(layers - 1, Math.floor((1.0 - Math.pow(rnd(0, 1), 0.72)) * layers));
@@ -66,12 +69,15 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
       targetPos[i * 3 + 1] = CFG.treeBaseY + yNorm * H;
       targetPos[i * 3 + 2] = r * Math.sin(theta);
 
-      // 阶段 2 底部银河星云漩涡位置（5 条主旋臂 + 外围柔羽化散开）
+      // 阶段 2 宽广全屏级银河星云漩涡位置（5 条主旋臂 + 外缘满屏飞溅弧）
       const arm = i % 5;
-      const vRad = 0.45 + Math.pow(rnd(0, 1), 1.05) * 14.2;
-      const vAng = (arm / 5) * Math.PI * 2 + vRad * 0.46 + rnd(-0.62, 0.62);
+      const isSplashHalo = rnd(0, 1) > 0.82;
+      const vRad = isSplashHalo
+        ? rnd(16.0, maxExpR + 1.4)
+        : 0.45 + Math.pow(rnd(0, 1), 0.92) * (maxExpR * 0.94);
+      const vAng = (arm / 5) * Math.PI * 2 + vRad * 0.34 + rnd(-0.68, 0.68);
       vortexPos[i * 3]     = vRad * Math.cos(vAng);
-      vortexPos[i * 3 + 1] = CFG.treeBaseY + 0.38 + (1.0 - clamp01(vRad / 14.5)) * 1.85 + rnd(-0.4, 0.5);
+      vortexPos[i * 3 + 1] = CFG.treeBaseY + 0.35 + (1.0 - clamp01(vRad / maxExpR)) * 2.15 + rnd(-0.45, 0.65);
       vortexPos[i * 3 + 2] = vRad * Math.sin(vAng);
 
       randomAttr[i * 4]     = rnd(0, Math.PI * 2);
@@ -82,16 +88,16 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
       const c = new THREE.Color();
       if (isMistCore) {
         c.copy(colCore).lerp(colMid, rnd(0.2, 0.8));
-        sizes[i] = rnd(1.3, 2.5);
+        sizes[i] = rnd(1.15, 2.20);
       } else if (rho > 0.78 && lobe > 0.80) {
         c.copy(colTip);
-        sizes[i] = rnd(0.32, 0.62);
+        sizes[i] = rnd(0.26, 0.52);
       } else if (rho > 0.44) {
         c.copy(colMid).lerp(colTip, rnd(0, 0.55));
-        sizes[i] = rnd(0.24, 0.48);
+        sizes[i] = rnd(0.20, 0.40);
       } else {
         c.copy(colCore).lerp(colMid, rnd(0, 0.45));
-        sizes[i] = rnd(0.20, 0.42);
+        sizes[i] = rnd(0.16, 0.36);
       }
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
@@ -130,7 +136,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
         uniform float uVortexCondense;
         uniform float uVortexSpin;
         uniform float uPillarLift;
-        uniform float uCrystalSweep;
+        uniform float uGatherTree;
+        uniform float uLightSweep;
         uniform float uTreeHeight;
         uniform float uTreeBaseY;
         uniform float uTreeBaseR;
@@ -153,52 +160,61 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
           float hFrac = aRandom.z;
           float swirlOff = aRandom.w;
 
-          // 阶段 2：庞大银河星云漩涡展开 -> 聚拢为翻涌白雾
-          float expandScale = mix(0.06, 1.0, uVortexExpand);
-          float condenseScale = mix(1.0, 0.56, uVortexCondense);
+          // Step A：宽广全屏爆炸漩涡 -> 向心聚拢为翻涌白雾
+          float expandScale = mix(0.05, 1.0, uVortexExpand);
+          float condenseScale = mix(1.0, 0.34, uVortexCondense);
           vec3 vPos = aVortexPos;
           vPos.xz *= expandScale * condenseScale;
-          vPos.y = mix(uTreeBaseY + 0.15, aVortexPos.y, uVortexExpand);
+          vPos.y = mix(uTreeBaseY + 0.25, aVortexPos.y, uVortexExpand);
           vPos.y += sin(uTime * 3.0 + phase) * 0.35 * uVortexCondense;
-          vPos = rotateY(vPos, uVortexSpin + swirlOff * 0.25);
+          vPos = rotateY(vPos, uVortexSpin + swirlOff * 0.28);
 
-          // 阶段 3 前半：冰蓝幽灵锥体抽离升腾
-          float ghostR = uTreeBaseR * (1.0 - hFrac * 0.90) * (0.46 + 0.24 * sin(phase * 3.0));
+          // Step B：上升抽离成冰蓝雾柱轮廓
+          float ghostR = uTreeBaseR * (1.0 - hFrac * 0.90) * (0.48 + 0.22 * sin(phase * 3.0));
           float ghostAng = uVortexSpin * 0.65 + phase * 2.0 + hFrac * 6.0;
           vec3 ghostPos = vec3(
             ghostR * cos(ghostAng),
-            uTreeBaseY + hFrac * uTreeHeight + sin(uTime * 2.2 + phase) * 0.28,
+            uTreeBaseY + hFrac * uTreeHeight + sin(uTime * 2.2 + phase) * 0.25,
             ghostR * sin(ghostAng)
           );
-          vec3 preCrystalPos = mix(vPos, ghostPos, uPillarLift);
+          vec3 pillarPos = mix(vPos, ghostPos, uPillarLift);
 
-          // 阶段 3 后半：自下而上按 hFrac 依次锁定至分层松枝目标坐标
-          float lockProg = smoothstep(hFrac * 0.72, hFrac * 0.72 + 0.28, uCrystalSweep);
-          float midPulse = sin(lockProg * 3.14159265);
-          vec3 spiralPull = rotateY(aTargetPos, (1.0 - lockProg) * 1.45 * swirlOff);
-          vec3 finalPos = mix(preCrystalPos, spiralPull, lockProg);
-          finalPos.xz += normalize(finalPos.xz + vec2(0.0001)) * midPulse * 0.28 * (1.0 - hFrac * 0.5);
+          // Step C：粒子先螺旋收敛汇聚至完整圣诞树三维形态（uGatherTree: 0 -> 1）
+          float gatherProg = smoothstep(hFrac * 0.22, hFrac * 0.22 + 0.78, uGatherTree);
+          vec3 spiralPull = rotateY(aTargetPos, (1.0 - gatherProg) * 1.65 * swirlOff);
+          vec3 finalPos = mix(pillarPos, spiralPull, gatherProg);
+
+          // Step D：全树已成型后，璀璨光浪再自下而上依次点亮每一层结晶（uLightSweep: 0 -> 1）
+          float lit = smoothstep(hFrac * 0.84, hFrac * 0.84 + 0.16, uLightSweep);
+          float waveDist = abs((uLightSweep * 1.04 - 0.04) - hFrac * 0.88);
+          float waveFlash = exp(-waveDist * waveDist * 115.0) * smoothstep(0.0, 0.08, uLightSweep) * (1.0 - smoothstep(0.95, 1.02, uLightSweep));
 
           vec3 mistWhite = vec3(0.96, 0.98, 1.0);
-          vec3 ghostIce  = vec3(0.56, 0.84, 1.0);
-          vec3 baseCol = mix(mistWhite, ghostIce, uPillarLift * 0.85);
-          vColor = mix(baseCol, aColor, lockProg);
-          vColor += vec3(0.55, 0.85, 1.0) * midPulse * 0.55;
+          vec3 dimCrystal = vec3(0.42, 0.66, 0.92); // 刚汇集成树时偏暗冷冰蓝剪影感
 
-          vBright = (0.74 + 0.26 * sin(uTime * speed + phase))
-                  * (uOpacityMul < 0.5 ? smoothstep(1.06, 0.56, hFrac) : mix(1.0, 0.72, smoothstep(0.68, 1.0, hFrac)));
+          // 未聚拢前为白/幽蓝星雾，聚拢成形后先显露暗冷幽蓝树形，再由点亮光浪激活全亮水晶色
+          vec3 preLitCol = mix(mix(mistWhite, vec3(0.58, 0.86, 1.0), uPillarLift * 0.85), dimCrystal, gatherProg);
+          vColor = mix(preLitCol, aColor, lit);
+          vColor += vec3(0.70, 0.92, 1.0) * waveFlash * 0.85;
+
+          float twinkle = 0.75 + 0.25 * sin(uTime * speed + phase);
+          float dimOrLitAlpha = mix(mix(1.0, 0.34, gatherProg), 1.0, lit) + waveFlash * 0.55;
+          float topDim = (uOpacityMul < 0.5 ? smoothstep(1.06, 0.56, hFrac) : mix(1.0, 0.74, smoothstep(0.68, 1.0, hFrac)));
+          vBright = twinkle * dimOrLitAlpha * topDim;
 
           vReflFade = 1.0;
           if (uIsReflection > 0.5) {
             finalPos.y = uGroundY - (finalPos.y - uGroundY);
             float depth = max(0.0, uGroundY - finalPos.y);
-            finalPos.x += sin(finalPos.z * 2.2 + depth * 1.3 + uTime * 1.8) * (0.07 + depth * 0.022);
-            vReflFade = step(finalPos.y, uGroundY + 0.05) * exp(-depth * 0.34) * (0.45 + 0.55 * lockProg);
+            // 冰湖磨砂散射：随机横向柔化 + 微弱水波飘移，消除规整条纹
+            finalPos.x += sin(phase * 17.3 + swirlOff * 5.0) * (0.08 + depth * 0.045)
+                        + sin(finalPos.z * 1.4 + uTime * 1.3) * 0.08;
+            vReflFade = step(finalPos.y, uGroundY + 0.05) * exp(-depth * 0.46) * (0.26 + 0.74 * lit);
           }
 
           vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
-          float pSize = aSize * (1.0 + midPulse * 0.40);
-          gl_PointSize = pSize * uPixelRatio * (68.0 / max(1.0, -mv.z));
+          float pSize = aSize * mix(0.88, 1.0, lit) * (1.0 + waveFlash * 0.55);
+          gl_PointSize = pSize * uPixelRatio * (66.0 / max(1.0, -mv.z));
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -212,10 +228,10 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
         varying float vReflFade;
         void main() {
           vec4 t = texture2D(uTex, gl_PointCoord);
-          float reflScale = uIsReflection > 0.5 ? 0.32 * vReflFade : 1.0;
+          float reflScale = uIsReflection > 0.5 ? 0.28 * vReflFade : 1.0;
           float a = t.a * uAlpha * vBright * reflScale * uOpacityMul;
           if (a < 0.003) discard;
-          gl_FragColor = vec4(vColor * (1.10 * vBright), a);
+          gl_FragColor = vec4(vColor * (1.08 + 0.14 * vBright), a);
         }
       `,
       transparent: true,
@@ -235,7 +251,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   treePoints.renderOrder = 2;
   treeGroup.add(treePoints);
 
-  const mistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, false, 0.08));
+  const mistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, false, 0.135));
   mistPoints.frustumCulled = false;
   mistPoints.renderOrder = 1;
   treeGroup.add(mistPoints);
@@ -245,13 +261,13 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   reflTreePoints.renderOrder = 0;
   reflectionGroup.add(reflTreePoints);
 
-  const reflMistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, true, 0.08));
+  const reflMistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, true, 0.10));
   reflMistPoints.frustumCulled = false;
   reflMistPoints.renderOrder = 0;
   reflectionGroup.add(reflMistPoints);
 
   // ----------------------------------------------------------
-  // 2. 暖香槟金与冰蓝彩灯（860 颗）
+  // 2. 暖香槟金与冰蓝彩灯（1,450 颗，随光浪自下而上依次点亮）
   // ----------------------------------------------------------
   const fCount = CFG.fairyLights;
   const fPos = new Float32Array(fCount * 3);
@@ -288,10 +304,10 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     const c = new THREE.Color();
     if (rnd(0, 1) > 0.16) {
       c.copy(gold1).lerp(gold2, rnd(0, 1));
-      fSizes[i] = rnd(0.55, 1.15);
+      fSizes[i] = rnd(0.46, 0.95);
     } else {
       c.copy(iceGem);
-      fSizes[i] = rnd(0.48, 0.92);
+      fSizes[i] = rnd(0.40, 0.76);
     }
     fCols[i * 3] = c.r; fCols[i * 3 + 1] = c.g; fCols[i * 3 + 2] = c.b;
     fPhases[i] = rnd(0, Math.PI * 2);
@@ -336,7 +352,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
 
         void main() {
           vColor = aColor;
-          float reveal = smoothstep(aHeightFrac * 0.74, aHeightFrac * 0.74 + 0.16, uSweep);
+          float reveal = smoothstep(aHeightFrac * 0.84, aHeightFrac * 0.84 + 0.16, uSweep);
           float twinkle = 0.45 + 0.55 * sin(uTime * (1.8 + fract(aPhase) * 1.4) + aPhase);
           vVis = reveal * (0.68 + 0.52 * twinkle);
 
@@ -344,12 +360,12 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
           if (uIsReflection > 0.5) {
             p.y = uGroundY - (p.y - uGroundY);
             float depth = max(0.0, uGroundY - p.y);
-            p.x += sin(p.z * 2.2 + depth * 1.2 + uTime * 1.8) * (0.07 + depth * 0.022);
-            vVis *= step(p.y, uGroundY + 0.05) * exp(-depth * 0.36) * 0.36;
+            p.x += sin(p.z * 2.4 + depth * 1.4 + uTime * 1.8) * (0.09 + depth * 0.032);
+            vVis *= step(p.y, uGroundY + 0.05) * exp(-depth * 0.44) * 0.34;
           }
 
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * (0.75 + 0.4 * twinkle) * reveal * uPixelRatio * (84.0 / max(1.0, -mv.z));
+          gl_PointSize = aSize * (0.75 + 0.4 * twinkle) * reveal * uPixelRatio * (82.0 / max(1.0, -mv.z));
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -380,100 +396,108 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   reflectionGroup.add(reflLightsPoints);
 
   // ----------------------------------------------------------
-  // 3. 真正连续丝滑的高亮双螺旋发光丝带（TubeGeometry 实体光带 + 边缘星尘）
+  // 3. 自然弯曲起伏、如星尘轻纱般缠绕的柔边发光丝带（去除生硬激光管感与水面线条倒影）
   // ----------------------------------------------------------
   const ribbonUniforms = {
     uTime: sharedUniforms.uTime,
     uPixelRatio: sharedUniforms.uPixelRatio,
-    uGroundY: sharedUniforms.uGroundY,
     uProgress: { value: 0 },
+    uPreOutline: { value: 0 }, // 汇集成树时先浮现极淡冷幽光路，再被自下而上点亮
     uAlpha: { value: 0 }
   };
 
-  function addContinuousRibbon(colBotHex, colTopHex, offsetAng, tubeRadius) {
+  function addOrganicGarlandRibbon(colBotHex, colTopHex, offsetAng, phaseSeed, tubeRadius) {
     const pts = [];
-    const sampleN = 140;
+    const sampleN = 240;
     for (let i = 0; i <= sampleN; i++) {
       const t = i / sampleN;
-      const angle = t * CFG.spiralTurns * Math.PI * 2 + offsetAng;
-      const r = R * (1.0 - Math.pow(t, 0.94) * 0.93) * 1.02 + 0.12;
-      const y = CFG.treeBaseY + t * H;
+      const baseAngle = t * CFG.spiralTurns * Math.PI * 2 + offsetAng;
+      // 更显著的丝带角度波浪与有机偏心，打破刻板等距圆柱螺线
+      const angle = baseAngle + Math.sin(t * Math.PI * 5.0 + phaseSeed) * 0.24;
+
+      // 明显的花环波浪悬垂弧度，绕树自然弯曲起伏
+      const swagY =
+        Math.sin(t * CFG.spiralTurns * Math.PI * 3.0 + phaseSeed * 1.5) * 0.62 * (1.0 - t * 0.58) +
+        Math.cos(angle * 2.5 + t * 6.0) * 0.24 * (1.0 - t * 0.45);
+      const y = clamp01(t) * H + CFG.treeBaseY + swagY;
+
+      // 半径随树层深浅波浪舒展，贴合雪枝轮廓内外穿梭
+      const baseCone = R * (1.0 - Math.pow(t, 0.94) * 0.93);
+      const radialWave = 1.0 + 0.14 * Math.sin(t * 15.0 + phaseSeed) + 0.085 * Math.cos(angle * 2.0 + phaseSeed * 1.2);
+      const r = Math.max(0.08, baseCone * 0.98 * radialWave + 0.06);
+
       pts.push(new THREE.Vector3(r * Math.cos(angle), y, r * Math.sin(angle)));
     }
     const curve = new THREE.CatmullRomCurve3(pts);
-    const tubeGeo = new THREE.TubeGeometry(curve, 520, tubeRadius, 6, false);
+    const tubeGeo = new THREE.TubeGeometry(curve, 680, tubeRadius, 8, false);
 
-    // 实体光带 Shader
-    function makeTubeMat(isReflection) {
-      return bindSharedUniforms(new THREE.ShaderMaterial({
-        uniforms: {
-          ...ribbonUniforms,
-          uColBot: { value: new THREE.Color(colBotHex) },
-          uColTop: { value: new THREE.Color(colTopHex) },
-          uIsReflection: { value: isReflection ? 1.0 : 0.0 }
-        },
-        vertexShader: `
-          uniform float uTime;
-          uniform float uGroundY;
-          uniform float uProgress;
-          uniform float uIsReflection;
+    // 柔边高斯截面光丝 Shader：边缘菲涅耳渐消为 0，并随流动星光脉动，完全消除激光管硬边
+    const tubeMat = bindSharedUniforms(new THREE.ShaderMaterial({
+      uniforms: {
+        ...ribbonUniforms,
+        uColBot: { value: new THREE.Color(colBotHex) },
+        uColTop: { value: new THREE.Color(colTopHex) }
+      },
+      vertexShader: `
+        varying float vU;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
 
-          varying float vU;
-          varying float vReflFade;
+        void main() {
+          vU = uv.x;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vNormalView = normalize(normalMatrix * normal);
+          vViewDir = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uProgress;
+        uniform float uPreOutline;
+        uniform float uAlpha;
+        uniform vec3 uColBot;
+        uniform vec3 uColTop;
 
-          void main() {
-            vU = uv.x; // 0(底) -> 1(顶)
-            vec3 p = position;
-            vReflFade = 1.0;
-            if (uIsReflection > 0.5) {
-              p.y = uGroundY - (p.y - uGroundY);
-              float depth = max(0.0, uGroundY - p.y);
-              p.x += sin(p.z * 2.2 + depth * 1.2 + uTime * 1.8) * (0.07 + depth * 0.022);
-              vReflFade = step(p.y, uGroundY + 0.05) * exp(-depth * 1.15) * smoothstep(2.4, 0.15, depth) * 0.24;
-            }
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uProgress;
-          uniform float uAlpha;
-          uniform vec3 uColBot;
-          uniform vec3 uColTop;
-          uniform float uIsReflection;
+        varying float vU;
+        varying vec3 vNormalView;
+        varying vec3 vViewDir;
 
-          varying float vU;
-          varying float vReflFade;
+        void main() {
+          // 汇集成树期先呈现极细淡冷蓝轨痕，光浪经过后全面点亮
+          float litReveal = smoothstep(vU - 0.025, vU, uProgress);
+          float preVis = uPreOutline * 0.16;
+          float reveal = max(preVis, litReveal);
 
-          void main() {
-            float reveal = smoothstep(vU - 0.02, vU, uProgress);
-            float tipBoost = exp(-abs(vU - uProgress) * 28.0) * step(uProgress, 0.99);
-            float shimmer = 0.85 + 0.15 * sin(uTime * 3.0 - vU * 18.0);
-            float topAtten = mix(1.0, 0.58, smoothstep(0.68, 1.0, vU));
-            vec3 col = mix(uColBot, uColTop, vU) * (1.22 * shimmer + tipBoost * 1.35) * topAtten;
+          // 截面高斯柔化（正对视线最亮，边缘迅速羽化成柔和光晕，绝无激光硬边）
+          float ndv = clamp(abs(dot(normalize(vNormalView), normalize(vViewDir))), 0.0, 1.0);
+          float softProfile = pow(ndv, 1.85);
 
-            float reflScale = uIsReflection > 0.5 ? vReflFade : 1.0;
-            float a = (reveal * 0.84 + tipBoost * 0.8) * uAlpha * reflScale * topAtten;
-            if (a < 0.004) discard;
-            gl_FragColor = vec4(col, a);
-          }
-        `,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      }), ribbonUniforms);
-    }
+          float tipBoost = exp(-abs(vU - uProgress) * 24.0) * smoothstep(0.01, 0.08, uProgress) * (1.0 - smoothstep(0.95, 1.0, uProgress));
+          float flowWave = 0.72 + 0.28 * sin(uTime * 3.2 - vU * 24.0);
+          float sparkleMod = 0.78 + 0.22 * sin(vU * 140.0 + uTime * 4.5);
 
-    const tubeMesh = new THREE.Mesh(tubeGeo, makeTubeMat(false));
+          float topAtten = mix(1.0, 0.56, smoothstep(0.68, 1.0, vU));
+          vec3 preCol = vec3(0.42, 0.72, 1.0);
+          vec3 litCol = mix(uColBot, uColTop, vU);
+          vec3 col = mix(preCol, litCol, litReveal) * (1.28 * flowWave * sparkleMod + tipBoost * 1.45) * topAtten;
+
+          float a = softProfile * (reveal * 0.84 + tipBoost * 0.75) * uAlpha * topAtten;
+          if (a < 0.003) discard;
+          gl_FragColor = vec4(col, a);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }), ribbonUniforms);
+
+    const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
     tubeMesh.renderOrder = 4;
     treeGroup.add(tubeMesh);
 
-    const reflTubeMesh = new THREE.Mesh(tubeGeo, makeTubeMat(true));
-    reflTubeMesh.renderOrder = 0;
-    reflectionGroup.add(reflTubeMesh);
-
-    // 丝带边缘细微伴随星尘光晕（更密集、颗粒更细腻）
-    const haloN = 1200;
+    // 丝带核心与周围飘散的超细腻伴随星尘粒子（使光带具有颗粒织锦感而非实心电子线）
+    const haloN = 1900;
     const hPos = new Float32Array(haloN * 3);
     const hT = new Float32Array(haloN);
     const hSizes = new Float32Array(haloN);
@@ -481,11 +505,12 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     for (let i = 0; i < haloN; i++) {
       const t = rnd(0, 1);
       const pOnCurve = curve.getPointAt(t);
-      hPos[i * 3]     = pOnCurve.x + rnd(-0.24, 0.24);
-      hPos[i * 3 + 1] = pOnCurve.y + rnd(-0.20, 0.20);
-      hPos[i * 3 + 2] = pOnCurve.z + rnd(-0.24, 0.24);
+      const coreTight = i % 3 === 0 ? 0.07 : 0.28;
+      hPos[i * 3]     = pOnCurve.x + rnd(-coreTight, coreTight);
+      hPos[i * 3 + 1] = pOnCurve.y + rnd(-coreTight * 0.85, coreTight * 0.85);
+      hPos[i * 3 + 2] = pOnCurve.z + rnd(-coreTight, coreTight);
       hT[i] = t;
-      hSizes[i] = rnd(0.16, 0.34);
+      hSizes[i] = i % 3 === 0 ? rnd(0.22, 0.42) : rnd(0.14, 0.30);
       hPhases[i] = rnd(0, Math.PI * 2);
     }
     const hGeo = new THREE.BufferGeometry();
@@ -508,14 +533,17 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
         uniform float uTime;
         uniform float uPixelRatio;
         uniform float uProgress;
+        uniform float uPreOutline;
         varying float vVis;
         varying float vT;
+        varying float vLit;
         void main() {
           vT = aT;
-          float reveal = smoothstep(aT - 0.03, aT, uProgress);
-          vVis = reveal * (0.35 + 0.65 * sin(uTime * 4.2 + aPhase));
+          vLit = smoothstep(aT - 0.03, aT, uProgress);
+          float reveal = max(uPreOutline * 0.28, vLit);
+          vVis = reveal * (0.42 + 0.58 * sin(uTime * 4.2 + aPhase));
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = aSize * uPixelRatio * (68.0 / max(1.0, -mv.z));
+          gl_PointSize = aSize * uPixelRatio * (66.0 / max(1.0, -mv.z));
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -526,11 +554,12 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
         uniform vec3 uColTop;
         varying float vVis;
         varying float vT;
+        varying float vLit;
         void main() {
           vec4 t = texture2D(uTex, gl_PointCoord);
-          float a = t.a * vVis * uAlpha * 0.65;
+          float a = t.a * vVis * uAlpha * 0.85;
           if (a < 0.004) discard;
-          vec3 col = mix(uColBot, uColTop, vT) * 1.25;
+          vec3 col = mix(vec3(0.55, 0.82, 1.0), mix(uColBot, uColTop, vT), vLit) * 1.28;
           gl_FragColor = vec4(col, a);
         }
       `,
@@ -544,9 +573,9 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     treeGroup.add(hPts);
   }
 
-  // 一条偏银白冰蓝，一条偏暖香槟金（纤细丝带）
-  addContinuousRibbon('#ffffff', '#9ee0ff', 0, 0.028);
-  addContinuousRibbon('#ffe9a6', '#ffb740', Math.PI, 0.025);
+  // 一条偏暖银香槟白、一条偏冰蓝碎钻金（纤细柔边星尘缠绕飘带，不再在冰面投射生硬线条）
+  addOrganicGarlandRibbon('#ffffff', '#9ce0ff', 0.0, 0.8, 0.036);
+  addOrganicGarlandRibbon('#ffe9a6', '#ffb740', Math.PI * 0.92, 3.1, 0.032);
 
   scene.add(treeGroup);
   scene.add(reflectionGroup);

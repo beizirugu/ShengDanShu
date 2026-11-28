@@ -5,43 +5,45 @@
 export const CFG = {
   seed: 20251225,
 
-  // 圣诞树几何参数（超高密度细腻冰晶粒子）
-  treeBaseY: -1.45,
-  treeHeight: 18.0,
-  treeBaseRadius: 6.5,
+  // 圣诞树几何参数（60,000 超细腻冰晶微粒 + 舒展垂坠轮廓）
+  treeBaseY: -1.55,
+  treeHeight: 18.2,
+  treeBaseRadius: 6.7,
   treeLayers: 9,             // 9 层错落垂坠松枝
-  treeParticles: 52000,      // 52k 超细腻冰晶微粒
-  treeCoreWisps: 6000,       // 内部柔光体积微粒
-  fairyLights: 1350,         // 细腻暖香槟金与冰蓝彩灯
-  spiralTurns: 4.8,          // 螺旋圈数
+  treeParticles: 60000,      // 60k 超细腻冰晶微粒
+  treeCoreWisps: 6500,       // 内部柔光体积微粒
+  fairyLights: 1450,         // 细腻暖香槟金与冰蓝彩灯
+  spiralTurns: 3.85,         // 舒展自然的螺旋波浪丝带圈数
 
-  // 阶段 1–4 特效规模
-  stage1Turns: 2.65,         // 00:00–00:02 螺旋升空圈数
-  upperRingParticles: 5500,  // 00:03 高密度细腻高空粒子星环
-  vortexMistPuffs: 1600,     // 00:03–00:04 银河星云乳白雾团
-  pillarParticles: 5200,     // 00:05 冰蓝幽灵光柱细腻微粒
+  // 阶段 1–4 特效规模（全屏范围粒子爆发）
+  stage1Turns: 2.35,         // 00:00–00:02 舒展优雅的螺旋升空轨迹
+  explosionRadius: 29.5,     // 00:03 阶段粒子爆炸极限半径（几乎触达视口左右边缘）
+  upperRingRadius: 28.8,     // 00:03 高空白色粒子星环扩展半径
+  upperRingParticles: 9000,  // 00:03 高密度细腻高空全屏粒子星环
+  vortexMistPuffs: 2200,     // 00:03–00:04 银河星云乳白雾团
+  pillarParticles: 6200,     // 00:05 冰蓝幽灵光柱升腾汇聚微粒
 
   // 环境参数
-  groundY: -1.6,
-  starCount: 2800,
-  snowCount: 4500,
+  groundY: -1.65,
+  starCount: 3000,
+  snowCount: 4600,
 
   // 3D 菊花烟花参数
-  fwPoolSize: 16,
-  fwOuterRays: 240,
-  fwOuterSegs: 12,
-  fwInnerRays: 60,
-  fwInnerSegs: 7,
+  fwPoolSize: 18,
+  fwOuterRays: 260,
+  fwOuterSegs: 14,
+  fwInnerRays: 64,
+  fwInnerSegs: 8,
 
   // 20 秒连续编排与循环
   animDuration: 20.0,
-  treeRotSpeed: 0.15,        // rad/s
+  treeRotSpeed: 0.14,        // rad/s
 
   // 电影级色调映射与 Bloom（克制阈值保留细微颗粒锐度）
-  bloomStrength: 0.60,
-  bloomRadius: 0.42,
-  bloomThreshold: 0.64,
-  exposure: 1.02
+  bloomStrength: 0.56,
+  bloomRadius: 0.40,
+  bloomThreshold: 0.66,
+  exposure: 1.04
 };
 
 export function mulberry32(seed) {

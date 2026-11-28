@@ -2,21 +2,21 @@ import * as THREE from 'three';
 import { CFG, rnd, clamp01, bindSharedUniforms } from '../config.js';
 
 /**
- * 创建极夜渐变天穹背景 + 远景冰川雪山剪影 + 星空 + 双层流动翡翠极光 +
- * 真 3D 分层松林群落 + 起伏冰原与冰封镜像湖面
+ * 创建极夜深空背景 + 远景冰川山脊与连绵针叶林线 + 星空 + 流动翡翠极光 +
+ * 高细节松针羽翼剪影多层次森林 + 岸边雪雾与柔和噪声水波冰面倒影
  */
 export function createEnvironment(scene, sharedUniforms, textures) {
   // ----------------------------------------------------------
-  // 1. 极夜深空渐变天穹（线性空间精确映射 #01040a -> #040d1c -> #0c2240）
+  // 1. 极夜深空渐变天穹（#01040a -> #040d1c -> #0b203d）
   // ----------------------------------------------------------
-  const skyGeo = new THREE.PlaneGeometry(420, 240);
+  const skyGeo = new THREE.PlaneGeometry(460, 260);
   const skyMat = bindSharedUniforms(new THREE.ShaderMaterial({
     uniforms: {
       uAuroraIntensity: sharedUniforms.uAuroraIntensity,
       uColZenith:  { value: new THREE.Color('#01040a') },
       uColMidSky:  { value: new THREE.Color('#040d1c') },
-      uColHorizon: { value: new THREE.Color('#0c2240') },
-      uColGround:  { value: new THREE.Color('#020712') }
+      uColHorizon: { value: new THREE.Color('#0b203d') },
+      uColGround:  { value: new THREE.Color('#02060f') }
     },
     vertexShader: `
       varying vec2 vUv;
@@ -34,13 +34,13 @@ export function createEnvironment(scene, sharedUniforms, textures) {
       varying vec2 vUv;
       void main() {
         float hDist = abs(vUv.y - 0.37);
-        float mistBand = exp(-hDist * 8.5);
-        vec3 col = mix(uColMidSky, uColZenith, smoothstep(0.37, 0.86, vUv.y));
+        float mistBand = exp(-hDist * 8.2);
+        vec3 col = mix(uColMidSky, uColZenith, smoothstep(0.37, 0.85, vUv.y));
         col = mix(col, uColHorizon, mistBand * 0.98);
         col = mix(uColGround, col, smoothstep(0.22, 0.38, vUv.y));
 
         float skyTint = smoothstep(0.45, 0.90, vUv.y) * uAuroraIntensity * 0.010;
-        col += vec3(0.02, 0.18, 0.16) * skyTint;
+        col += vec3(0.02, 0.18, 0.15) * skyTint;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -49,75 +49,103 @@ export function createEnvironment(scene, sharedUniforms, textures) {
   }), { uAuroraIntensity: sharedUniforms.uAuroraIntensity });
 
   const skyMesh = new THREE.Mesh(skyGeo, skyMat);
-  skyMesh.position.set(0, 8, -130);
+  skyMesh.position.set(0, 8, -138);
   skyMesh.renderOrder = -12;
   scene.add(skyMesh);
 
   // ----------------------------------------------------------
-  // 2. 远景北极雪山剪影山脉（3D 网格层叠增加景深透视）
+  // 2. 远景雪山剪影 & 连绵针叶林线剪影山脊
   // ----------------------------------------------------------
-  const mountainMat = new THREE.ShaderMaterial({
-    uniforms: {
-      uPeakCol: { value: new THREE.Color('#08172c') },
-      uBaseCol: { value: new THREE.Color('#0c213e') },
-      uRidgeHighlight: { value: new THREE.Color('#183a63') }
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      varying float vH;
-      void main() {
-        vUv = uv;
-        vH = position.y;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uPeakCol;
-      uniform vec3 uBaseCol;
-      uniform vec3 uRidgeHighlight;
-      varying vec2 vUv;
-      varying float vH;
-      void main() {
-        float t = clamp(vUv.y, 0.0, 1.0);
-        vec3 col = mix(uBaseCol, uPeakCol, t);
-        col = mix(col, uRidgeHighlight, smoothstep(0.75, 1.0, t) * 0.12);
-        float alpha = smoothstep(0.0, 0.22, t) * 0.85;
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
-    transparent: true,
-    depthWrite: false
-  });
+  function makeHorizonSilhouetteMat(baseHex, peakHex, rimHex, alphaBase) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uBaseCol: { value: new THREE.Color(baseHex) },
+        uPeakCol: { value: new THREE.Color(peakHex) },
+        uRimCol:  { value: new THREE.Color(rimHex) },
+        uAlpha:   { value: alphaBase }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uBaseCol;
+        uniform vec3 uPeakCol;
+        uniform vec3 uRimCol;
+        uniform float uAlpha;
+        varying vec2 vUv;
+        void main() {
+          float t = clamp(vUv.y, 0.0, 1.0);
+          vec3 col = mix(uBaseCol, uPeakCol, t);
+          col = mix(col, uRimCol, smoothstep(0.76, 1.0, t) * 0.12);
+          float edgeSoft = smoothstep(0.0, 0.16, t);
+          gl_FragColor = vec4(col, edgeSoft * uAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false
+    });
+  }
 
-  function buildMountainRange(width, segs, baseH, amp, seedOff, zPos) {
+  const mtnShape = new THREE.Shape();
+  mtnShape.moveTo(-140, 0);
+  for (let i = 0; i <= 180; i++) {
+    const f = i / 180;
+    const x = (f - 0.5) * 280;
+    const ridge =
+      Math.sin(f * 11.5 + 1.1) * 2.8 +
+      Math.sin(f * 27.0 + 2.4) * 1.6 +
+      Math.cos(f * 59.0 + 0.7) * 0.75;
+    const coveDip = 1.0 - 0.36 * Math.exp(-(x * x) / 480.0);
+    const y = Math.max(1.4, (7.0 + ridge) * coveDip);
+    mtnShape.lineTo(x, y);
+  }
+  mtnShape.lineTo(140, 0);
+  mtnShape.closePath();
+  const mtnMesh = new THREE.Mesh(
+    new THREE.ShapeGeometry(mtnShape),
+    makeHorizonSilhouetteMat('#0c213e', '#08162a', '#183b66', 0.78)
+  );
+  mtnMesh.position.set(0, CFG.groundY - 0.5, -100);
+  mtnMesh.renderOrder = -10;
+  scene.add(mtnMesh);
+
+  function buildTreelineBand(zPos, baseH, spireAmp, colBot, colTop, alphaVal, order, seedShift) {
+    const segs = 360;
+    const w = 240;
     const shape = new THREE.Shape();
-    shape.moveTo(-width * 0.5, 0);
+    shape.moveTo(-w * 0.5, 0);
     for (let i = 0; i <= segs; i++) {
       const f = i / segs;
-      const x = (f - 0.5) * width;
-      const ridge =
-        Math.sin(f * 13.0 + seedOff) * 0.45 +
-        Math.sin(f * 29.0 + seedOff * 1.7) * 0.25 +
-        Math.cos(f * 61.0 + seedOff * 2.3) * 0.12;
-      // 中心圣诞树后方山脊略低，两侧雄浑起伏
-      const centerDip = 1.0 - 0.35 * Math.exp(-(x * x) / 380.0);
-      const y = Math.max(1.2, (baseH + ridge * amp) * centerDip);
+      const x = (f - 0.5) * w;
+      const cove = 1.0 - 0.58 * Math.exp(-(x * x) / 145.0);
+      const treeEnvelope =
+        Math.sin(f * 18.0 + seedShift) * 0.75 +
+        Math.cos(f * 41.0 + seedShift * 1.4) * 0.50;
+      const spire = Math.abs(Math.sin(f * 185.0 + Math.sin(f * 37.0) * 1.6)) * 0.92
+                  + Math.abs(Math.cos(f * 310.0 + seedShift)) * 0.45;
+      const y = Math.max(0.55, (baseH + treeEnvelope + spire * spireAmp) * cove);
       shape.lineTo(x, y);
     }
-    shape.lineTo(width * 0.5, 0);
+    shape.lineTo(w * 0.5, 0);
     shape.closePath();
 
-    const geo = new THREE.ShapeGeometry(shape);
-    const mesh = new THREE.Mesh(geo, mountainMat);
-    mesh.position.set(0, CFG.groundY - 0.4, zPos);
-    mesh.renderOrder = -9;
+    const mesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(shape),
+      makeHorizonSilhouetteMat(colBot, colTop, '#122f52', alphaVal)
+    );
+    mesh.position.set(0, CFG.groundY - 0.25, zPos);
+    mesh.renderOrder = order;
     scene.add(mesh);
   }
-  buildMountainRange(240, 140, 6.2, 4.6, 1.2, -92);
-  buildMountainRange(210, 120, 4.2, 3.2, 5.4, -74);
+  buildTreelineBand(-72, 3.6, 2.3, '#08172c', '#051020', 0.88, -8, 1.3);
+  buildTreelineBand(-54, 2.9, 2.6, '#061222', '#030b16', 0.94, -7, 4.9);
 
   // ----------------------------------------------------------
-  // 3. 微光星海 (1900 异步呼吸星辰)
+  // 3. 微光星海 (3000 异步闪烁星辰)
   // ----------------------------------------------------------
   const starGeo = new THREE.BufferGeometry();
   const starPos = new Float32Array(CFG.starCount * 3);
@@ -126,15 +154,15 @@ export function createEnvironment(scene, sharedUniforms, textures) {
   const starCols = new Float32Array(CFG.starCount * 3);
 
   for (let i = 0; i < CFG.starCount; i++) {
-    const theta = rnd(-Math.PI * 0.48, Math.PI * 0.48);
+    const theta = rnd(-Math.PI * 0.49, Math.PI * 0.49);
     const elev = rnd(0.03, 0.88);
-    const r = rnd(100, 175);
+    const r = rnd(104, 180);
     const cosE = Math.cos(elev);
     starPos[i * 3]     = r * cosE * Math.sin(theta);
     starPos[i * 3 + 1] = r * Math.sin(elev) + CFG.groundY;
-    starPos[i * 3 + 2] = -r * cosE * Math.cos(theta) + 15;
+    starPos[i * 3 + 2] = -r * cosE * Math.cos(theta) + 14;
 
-    starSizes[i] = rnd(0.28, 0.92) * (rnd(0, 1) > 0.92 ? 1.45 : 1.0);
+    starSizes[i] = rnd(0.24, 0.86) * (rnd(0, 1) > 0.92 ? 1.45 : 1.0);
     starPhases[i] = rnd(0, Math.PI * 2);
 
     const k = rnd(0, 1);
@@ -180,7 +208,7 @@ export function createEnvironment(scene, sharedUniforms, textures) {
       varying float vBright;
       void main() {
         vec4 t = texture2D(uTex, gl_PointCoord);
-        gl_FragColor = vec4(vColor * (0.78 + 0.55 * vBright), t.a * vBright * 0.92);
+        gl_FragColor = vec4(vColor * (0.78 + 0.55 * vBright), t.a * vBright * 0.90);
       }
     `,
     transparent: true,
@@ -191,21 +219,21 @@ export function createEnvironment(scene, sharedUniforms, textures) {
     uPixelRatio: sharedUniforms.uPixelRatio
   });
   const stars = new THREE.Points(starGeo, starMat);
-  stars.renderOrder = -8;
+  stars.renderOrder = -9;
   scene.add(stars);
 
   // ----------------------------------------------------------
-  // 4. 动态翡翠极光幕布（对应视频 00:02 渐起，00:09–00:19 绚丽舞动）
+  // 4. 动态翡翠极光幕布（偏左右延展，在中央树冠后方适当柔和虚化以免喧宾夺主染绿树尖）
   // ----------------------------------------------------------
   function addAuroraRibbon({
     width, height, posX, posY, posZ, curveDepth, tiltX, tiltY, tiltZ, seedOffset, opacityScale
   }) {
-    const geo = new THREE.PlaneGeometry(width, height, 150, 38);
+    const geo = new THREE.PlaneGeometry(width, height, 150, 40);
     const pAttr = geo.attributes.position;
     for (let i = 0; i < pAttr.count; i++) {
       const x = pAttr.getX(i);
       const nx = x / (width * 0.5);
-      pAttr.setZ(i, nx * nx * curveDepth + Math.sin(nx * 2.5 + seedOffset) * 3.8);
+      pAttr.setZ(i, nx * nx * curveDepth + Math.sin(nx * 2.5 + seedOffset) * 4.0);
     }
     geo.computeVertexNormals();
 
@@ -218,9 +246,12 @@ export function createEnvironment(scene, sharedUniforms, textures) {
       },
       vertexShader: `
         varying vec2 vUv;
+        varying vec3 vWorldPos;
         void main() {
           vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: `
@@ -229,6 +260,7 @@ export function createEnvironment(scene, sharedUniforms, textures) {
         uniform float uSeed;
         uniform float uOpacityScale;
         varying vec2 vUv;
+        varying vec3 vWorldPos;
 
         float hash21(vec2 p) {
           p = fract(p * vec2(127.1, 311.7));
@@ -261,24 +293,27 @@ export function createEnvironment(scene, sharedUniforms, textures) {
 
         void main() {
           float t = uTime * 0.14 + uSeed;
-          float warp = fbm(vec2(vUv.x * 2.3 - t * 0.24, t * 0.16));
-          float ridge = fbm(vec2(vUv.x * 3.4 + warp * 1.45 + t * 0.16, t * 0.11 + 3.1));
+          float warp = fbm(vec2(vUv.x * 2.4 - t * 0.25, t * 0.16));
+          float ridge = fbm(vec2(vUv.x * 3.5 + warp * 1.45 + t * 0.16, t * 0.12 + 3.1));
 
-          float lowerRim = 0.15 + ridge * 0.36;
+          float lowerRim = 0.16 + ridge * 0.36;
           float distAboveRim = vUv.y - lowerRim;
 
-          float rimGlow = smoothstep(-0.07, 0.06, distAboveRim) * exp(-max(0.0, distAboveRim) * 2.8);
-          float upperVeil = smoothstep(lowerRim - 0.04, lowerRim + 0.16, vUv.y) * smoothstep(0.98, 0.32, vUv.y);
+          float rimGlow = smoothstep(-0.07, 0.06, distAboveRim) * exp(-max(0.0, distAboveRim) * 2.7);
+          float upperVeil = smoothstep(lowerRim - 0.04, lowerRim + 0.16, vUv.y) * smoothstep(0.98, 0.30, vUv.y);
 
-          float rayN1 = vnoise(vec2(vUv.x * 36.0 + warp * 3.6 + t * 0.34, vUv.y * 1.3 - t * 0.18));
-          float rayN2 = vnoise(vec2(vUv.x * 84.0 - warp * 2.1 - t * 0.22, vUv.y * 2.0 + 4.7));
-          float silkRays = pow(rayN1 * 0.66 + rayN2 * 0.34, 1.65);
+          float rayN1 = vnoise(vec2(vUv.x * 38.0 + warp * 3.8 + t * 0.34, vUv.y * 1.2 - t * 0.18));
+          float rayN2 = vnoise(vec2(vUv.x * 88.0 - warp * 2.2 - t * 0.22, vUv.y * 1.9 + 4.7));
+          float silkRays = pow(rayN1 * 0.66 + rayN2 * 0.34, 1.6);
 
           float hMask = smoothstep(0.0, 0.24, vUv.x) * smoothstep(1.0, 0.76, vUv.x);
-          float vMask = smoothstep(0.02, 0.18, vUv.y) * smoothstep(0.99, 0.68, vUv.y);
+          float vMask = smoothstep(0.02, 0.18, vUv.y) * smoothstep(0.99, 0.66, vUv.y);
 
-          vec3 emerald  = vec3(0.094, 0.878, 0.608); // #18e09b
-          vec3 cyan     = vec3(0.078, 0.600, 0.722); // #1499b8
+          // 圣诞树主轴后方略微柔减，确保洁白晶莹的树尖不受绿色叠加泛染，而两侧夜空极光更璀璨
+          float centerAtten = mix(0.28, 1.0, smoothstep(2.0, 14.0, abs(vWorldPos.x)));
+
+          vec3 emerald  = vec3(0.094, 0.878, 0.608);
+          vec3 cyan     = vec3(0.078, 0.600, 0.722);
           vec3 deepBlue = vec3(0.110, 0.260, 0.580);
 
           float heightGrad = clamp(distAboveRim * 1.85, 0.0, 1.0);
@@ -286,8 +321,8 @@ export function createEnvironment(scene, sharedUniforms, textures) {
           col = mix(col, deepBlue, smoothstep(0.45, 0.95, heightGrad) * 0.62);
 
           float density = (rimGlow * (0.68 + 0.75 * silkRays) + upperVeil * (0.28 + 0.52 * silkRays));
-          float alpha = density * hMask * vMask * uIntensity * uOpacityScale;
-          gl_FragColor = vec4(col * (0.85 + 0.45 * rimGlow), alpha);
+          float alpha = density * hMask * vMask * centerAtten * uIntensity * uOpacityScale;
+          gl_FragColor = vec4(col * (0.88 + 0.45 * rimGlow), alpha);
         }
       `,
       transparent: true,
@@ -306,105 +341,259 @@ export function createEnvironment(scene, sharedUniforms, textures) {
     scene.add(mesh);
   }
 
-  // 右上倾斜延伸主极光帷幕 + 左上延展次极光帷幕（对标视频 00:08–00:19 斜向飘逸极光）
   addAuroraRibbon({
-    width: 86, height: 32, posX: 25, posY: 26.5, posZ: -58,
-    curveDepth: 12, tiltX: 0.08, tiltY: -0.22, tiltZ: 0.06, seedOffset: 1.7, opacityScale: 0.36
+    width: 90, height: 34, posX: 28, posY: 28.0, posZ: -62,
+    curveDepth: 13, tiltX: 0.09, tiltY: -0.22, tiltZ: 0.08, seedOffset: 1.7, opacityScale: 0.42
   });
   addAuroraRibbon({
-    width: 82, height: 30, posX: -25, posY: 28.0, posZ: -66,
-    curveDepth: 10, tiltX: 0.06, tiltY: 0.20, tiltZ: -0.05, seedOffset: 8.4, opacityScale: 0.30
+    width: 84, height: 32, posX: -27, posY: 29.0, posZ: -70,
+    curveDepth: 11, tiltX: 0.07, tiltY: 0.20, tiltZ: -0.07, seedOffset: 8.4, opacityScale: 0.34
   });
 
   // ----------------------------------------------------------
-  // 5. 真 3D 分层松林剪影群落 (3D Multi-Tiered Conifer Meshes)
+  // 5. 高精细度松针羽翼剪影多层次北方松林（无塑料几何棱角）
+  //    通过 512×768 Canvas 逐枝逐叶绘出真实云杉细密松针剪影，按 3D 纵深雾效错落排布
   // ----------------------------------------------------------
-  const forestGroup = new THREE.Group();
-  const nearCol = new THREE.Color('#040a15');
-  const fogCol  = new THREE.Color('#0c2240');
+  function createSpruceSilhouetteTexture(variantSeed) {
+    const W = 512;
+    const H = 768;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
 
-  // 预建 4 层堆叠 3D 圆锥松树几何体（带真实 3D 体积感与剪影层次）
-  const coneTiers = [
-    { r: 1.00, h: 0.38, y: 0.20 },
-    { r: 0.80, h: 0.35, y: 0.42 },
-    { r: 0.58, h: 0.32, y: 0.63 },
-    { r: 0.36, h: 0.30, y: 0.84 }
+    // 本地确定性随机函数
+    let s = (variantSeed * 19937 + 9187) | 0;
+    const rand = () => {
+      s = (s + 0x6D2B79F5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    const cx = W * 0.5;
+    ctx.clearRect(0, 0, W, H);
+
+    // 主干
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0.0, 'rgba(255,255,255,0.94)');
+    grad.addColorStop(0.75, 'rgba(245,250,255,0.98)');
+    grad.addColorStop(1.0, 'rgba(235,244,255,1.0)');
+    ctx.fillStyle = grad;
+
+    ctx.beginPath();
+    ctx.moveTo(cx - 2, H * 0.04);
+    ctx.lineTo(cx + 2, H * 0.04);
+    ctx.lineTo(cx + 10, H * 0.98);
+    ctx.lineTo(cx - 10, H * 0.98);
+    ctx.closePath();
+    ctx.fill();
+
+    // 绘制数十层自然下垂斜伸云杉枝丫与细碎参差松针簇
+    const tierCount = 34;
+    for (let t = 0; t < tierCount; t++) {
+      const f = t / (tierCount - 1); // 0=树顶 -> 1=树底
+      const baseY = H * (0.04 + f * 0.89);
+      const maxSpan = W * (0.03 + Math.pow(f, 0.86) * 0.43) * (0.86 + rand() * 0.28);
+
+      // 左右各自自然生长不对称松枝
+      for (const dir of [-1, 1]) {
+        const armLen = maxSpan * (0.78 + rand() * 0.32);
+        const endX = cx + dir * armLen;
+        const droopY = baseY + armLen * (0.18 + rand() * 0.20);
+        const ctrlX = cx + dir * armLen * 0.55;
+        const ctrlY = baseY + armLen * 0.05;
+
+        // 枝条主体剪影
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = Math.max(2.0, 5.5 - f * 1.5);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, baseY - 4);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, endX, droopY);
+        ctx.stroke();
+
+        // 沿枝条长出羽状小松枝梢与细密针叶剪影
+        const twigN = Math.max(5, Math.floor(6 + f * 12));
+        for (let k = 0; k <= twigN; k++) {
+          const u = k / twigN;
+          const bx = (1 - u) * (1 - u) * cx + 2 * (1 - u) * u * ctrlX + u * u * endX;
+          const by = (1 - u) * (1 - u) * (baseY - 4) + 2 * (1 - u) * u * ctrlY + u * u * droopY;
+          const twigLen = (8 + (1 - Math.abs(u - 0.35)) * 18) * (0.4 + f * 0.85) * (0.7 + rand() * 0.6);
+
+          ctx.lineWidth = 1.6 + rand() * 1.8;
+          for (let sub = 0; sub < 3; sub++) {
+            const subAng = dir * (0.25 + sub * 0.42 + rand() * 0.28);
+            const sx = bx + Math.sin(subAng) * twigLen * 0.85 * dir;
+            const sy = by + Math.cos(subAng) * twigLen * 0.92;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(sx, sy);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // 填充松树中芯浓密剪影体（边缘羽化柔和）
+      const coreHalf = maxSpan * 0.42;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY - 16);
+      ctx.lineTo(cx + coreHalf, baseY + 14);
+      ctx.lineTo(cx - coreHalf, baseY + 14);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  const pineTextures = [
+    createSpruceSilhouetteTexture(101),
+    createSpruceSilhouetteTexture(207),
+    createSpruceSilhouetteTexture(319)
   ];
-  const tierGeos = coneTiers.map((t) => new THREE.ConeGeometry(t.r, t.h, 11, 1, false));
 
-  function addPineTree3D(x, z, radius, height) {
-    const depthMix = clamp01((Math.abs(z) - 11) / 42) * 0.76;
-    const baseColor = nearCol.clone().lerp(fogCol, depthMix);
-    const topRimColor = baseColor.clone().lerp(new THREE.Color('#1a3960'), 0.28);
+  const forestGroup = new THREE.Group();
+  const nearCol = new THREE.Color('#02060f');
+  const fogCol  = new THREE.Color('#091c36');
+  const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
+  // 锚点移动到底部 y=0
+  cardGeo.translate(0, 0.5, 0);
 
-    const mat = new THREE.ShaderMaterial({
+  function makeConiferCardMat(tex, depthMix) {
+    const colBase = nearCol.clone().lerp(fogCol, depthMix);
+    const colRim = colBase.clone().lerp(new THREE.Color('#14355d'), 0.25);
+    return bindSharedUniforms(new THREE.ShaderMaterial({
       uniforms: {
-        uBaseCol: { value: baseColor },
-        uRimCol:  { value: topRimColor },
-        uFogCol:  { value: fogCol },
-        uAlpha:   { value: 0.96 - depthMix * 0.22 }
+        uAuroraIntensity: sharedUniforms.uAuroraIntensity,
+        uTex: { value: tex },
+        uColBase: { value: colBase },
+        uColRim:  { value: colRim },
+        uAlpha:   { value: 0.96 - depthMix * 0.24 }
       },
       vertexShader: `
-        varying vec3 vNormalView;
-        varying float vLocalY;
+        varying vec2 vUv;
         void main() {
-          vNormalView = normalize(normalMatrix * normal);
-          vLocalY = position.y;
+          vUv = uv;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: `
-        uniform vec3 uBaseCol;
-        uniform vec3 uRimCol;
-        uniform vec3 uFogCol;
+        uniform float uAuroraIntensity;
+        uniform sampler2D uTex;
+        uniform vec3 uColBase;
+        uniform vec3 uColRim;
         uniform float uAlpha;
-        varying vec3 vNormalView;
-        varying float vLocalY;
+        varying vec2 vUv;
         void main() {
-          // 轻微边缘雪霜与环境冷蓝受光，让 3D 松树轮廓在夜色中富有立体体积感
-          float rim = pow(1.0 - abs(vNormalView.z), 2.4);
-          float topLight = smoothstep(-0.15, 0.2, vLocalY);
-          vec3 col = mix(uBaseCol, uRimCol, rim * 0.55 + topLight * 0.18);
-          gl_FragColor = vec4(col, uAlpha);
+          vec4 tex = texture2D(uTex, vUv);
+          float alpha = tex.a * uAlpha;
+          // 底部柔和没入湖岸迷雾
+          alpha *= smoothstep(0.0, 0.08, vUv.y);
+          if (alpha < 0.015) discard;
+
+          float topGlow = smoothstep(0.35, 1.0, vUv.y);
+          vec3 col = mix(uColBase, uColRim, topGlow * 0.45);
+          col += vec3(0.03, 0.16, 0.15) * uAuroraIntensity * topGlow * 0.22;
+          gl_FragColor = vec4(col, alpha);
         }
       `,
       transparent: true,
-      depthWrite: true
-    });
-
-    const tree = new THREE.Group();
-    coneTiers.forEach((tier, idx) => {
-      const m = new THREE.Mesh(tierGeos[idx], mat);
-      m.position.y = tier.y * height;
-      m.scale.set(radius, height, radius);
-      m.rotation.y = idx * 0.55 + x * 0.3;
-      m.renderOrder = -3;
-      tree.add(m);
-    });
-    tree.position.set(x, CFG.groundY - 0.12, z);
-    forestGroup.add(tree);
+      depthWrite: false,
+      side: THREE.DoubleSide
+    }), { uAuroraIntensity: sharedUniforms.uAuroraIntensity });
   }
 
-  // 沿左右地平线前后错落分布 28 棵 3D 松树（避开正中央圣诞树与冰湖视角）
-  const pinePlacements = [
-    // 左侧前景、中景、远景
-    [-11.8, -12, 1.85, 7.6], [-15.8, -18, 2.35, 10.2], [-19.6, -13, 2.15, 9.2],
-    [-23.5, -24, 2.55, 11.4], [-27.8, -16, 2.20, 9.8], [-31.5, -29, 2.65, 11.8],
-    [-36.0, -20, 2.40, 10.5], [-40.5, -34, 2.75, 12.2], [-14.2, -32, 2.10, 9.4],
-    [-21.2, -37, 2.45, 10.8], [-29.0, -40, 2.60, 11.5], [-38.0, -44, 2.70, 11.8],
-    [-10.2, -25, 1.65, 6.8], [-34.0, -14, 2.00, 8.8],
-    // 右侧前景、中景、远景
-    [11.8, -12, 1.85, 7.5], [15.9, -18, 2.40, 10.4], [19.8, -13, 2.15, 9.0],
-    [23.8, -24, 2.55, 11.2], [28.0, -16, 2.25, 9.6], [31.8, -29, 2.65, 11.8],
-    [36.2, -20, 2.40, 10.4], [40.8, -34, 2.75, 12.0], [14.4, -32, 2.10, 9.2],
-    [21.5, -37, 2.45, 10.8], [29.2, -40, 2.60, 11.4], [38.2, -44, 2.70, 11.6],
-    [10.4, -25, 1.65, 6.9], [34.2, -14, 2.00, 8.6]
+  // 预创建 5 档深度 × 3 变体的剪影材质（仅 15 个轻量着色器实例）
+  const depthMatPool = [];
+  for (let d = 0; d < 5; d++) {
+    const dm = (d / 4) * 0.78;
+    depthMatPool.push(pineTextures.map((tex) => makeConiferCardMat(tex, dm)));
+  }
+
+  function addPineTreeSilhouette(x, z, widthScale, heightScale, variantIdx) {
+    const depthFrac = clamp01((Math.abs(z) - 10) / 38);
+    const dIdx = Math.min(4, Math.floor(depthFrac * 4.99));
+    const mat = depthMatPool[dIdx][variantIdx % 3];
+
+    const mesh = new THREE.Mesh(cardGeo, mat);
+    mesh.position.set(x, CFG.groundY - 0.18, z);
+    mesh.scale.set(widthScale, heightScale, 1);
+    mesh.rotation.z = ((variantIdx % 5) - 2) * 0.014;
+    // 微倾面向相机并保留微弱透视错落
+    mesh.rotation.y = x * -0.008;
+    mesh.renderOrder = -3;
+    forestGroup.add(mesh);
+  }
+
+  const leftForestLayout = [
+    [-11.0, -11.5, 4.6,  8.8], [-13.4, -15.5, 5.8, 11.4], [-15.8, -11.2, 4.4,  8.2],
+    [-17.8, -20.0, 6.4, 12.6], [-19.8, -13.5, 5.2, 10.2], [-22.4, -25.5, 6.8, 13.4],
+    [-24.0, -15.0, 5.0,  9.6], [-26.2, -21.0, 6.0, 12.0], [-28.4, -12.5, 5.4, 10.8],
+    [-30.5, -29.0, 7.0, 13.8], [-32.8, -17.5, 5.8, 11.2], [-35.2, -24.5, 6.5, 12.6],
+    [-37.8, -14.2, 5.4, 10.8], [-40.6, -31.5, 7.2, 14.0], [-43.2, -20.0, 6.2, 12.0],
+    [-12.4, -27.5, 5.2, 10.0], [-15.8, -34.0, 5.8, 11.4], [-20.2, -37.5, 6.4, 12.6],
+    [-26.5, -39.0, 6.8, 13.2], [-33.4, -41.0, 7.0, 13.6], [-41.4, -42.0, 7.4, 14.2],
+    [-9.4,  -24.0, 4.0,  7.4], [-10.8, -32.0, 4.6,  8.6], [-18.4, -30.5, 5.6, 11.0],
+    [-24.4, -33.5, 6.2, 12.2], [-35.8, -35.5, 6.6, 12.8], [-46.0, -28.0, 7.0, 13.4],
+    [-8.2,  -38.0, 4.4,  8.0], [-14.8, -22.5, 5.4, 10.4], [-28.8, -35.0, 6.6, 12.8]
   ];
-  pinePlacements.forEach(([x, z, r, h]) => addPineTree3D(x, z, r, h));
+  leftForestLayout.forEach(([x, z, w, h], idx) => {
+    addPineTreeSilhouette(x, z, w, h, idx);
+    const rx = -x + ((idx % 3) - 1) * 0.5;
+    const rz = z + ((idx % 2) === 0 ? -0.9 : 0.7);
+    const rw = w * (0.94 + ((idx * 7) % 5) * 0.03);
+    const rh = h * (0.93 + ((idx * 11) % 5) * 0.035);
+    addPineTreeSilhouette(rx, rz, rw, rh, idx + 1);
+  });
   scene.add(forestGroup);
 
   // ----------------------------------------------------------
-  // 6. 3D 冰封雪原地面 & 镜面波纹倒影湖面
+  // 6. 岸边雪雾散带
+  // ----------------------------------------------------------
+  const shoreMistGeo = new THREE.PlaneGeometry(180, 24);
+  const shoreMistMat = bindSharedUniforms(new THREE.ShaderMaterial({
+    uniforms: {
+      uAuroraIntensity: sharedUniforms.uAuroraIntensity,
+      uMistCol: { value: new THREE.Color('#0c213e') }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uAuroraIntensity;
+      uniform vec3 uMistCol;
+      varying vec2 vUv;
+      void main() {
+        float xNorm = (vUv.x - 0.5) * 2.0;
+        float coveClear = smoothstep(0.06, 0.24, abs(xNorm));
+        float sideFade = smoothstep(1.0, 0.72, abs(xNorm));
+        float vBell = sin(vUv.y * 3.14159265);
+        vec3 col = uMistCol + vec3(0.02, 0.10, 0.10) * uAuroraIntensity * 0.20;
+        float a = coveClear * sideFade * vBell * vBell * 0.38;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(col, a);
+      }
+    `,
+    transparent: true,
+    depthWrite: false
+  }), { uAuroraIntensity: sharedUniforms.uAuroraIntensity });
+  const shoreMist = new THREE.Mesh(shoreMistGeo, shoreMistMat);
+  shoreMist.position.set(0, CFG.groundY + 1.8, -14.5);
+  shoreMist.renderOrder = -2;
+  scene.add(shoreMist);
+
+  // ----------------------------------------------------------
+  // 7. 3D 冰封雪原地面 & 自然噪声波纹冰面倒影（彻底消除机械横向条纹/激光线条）
   // ----------------------------------------------------------
   const groundUniforms = {
     uTime: sharedUniforms.uTime,
@@ -412,19 +601,18 @@ export function createEnvironment(scene, sharedUniforms, textures) {
     uTreeGlow: { value: 0 },
     uVortexGlow: { value: 0 },
     uIceCenter: { value: new THREE.Color('#020711') },
-    uIceSnow:   { value: new THREE.Color('#091930') }
+    uIceSnow:   { value: new THREE.Color('#0a1c36') }
   };
 
-  const groundGeo = new THREE.PlaneGeometry(260, 140, 64, 40);
-  // 边缘外围轻微隆起雪丘地形，中央平坦如镜面冰湖
+  const groundGeo = new THREE.PlaneGeometry(280, 160, 72, 44);
   const gPos = groundGeo.attributes.position;
   for (let i = 0; i < gPos.count; i++) {
     const gx = gPos.getX(i);
-    const gy = gPos.getY(i); // 旋转后对应 -z
+    const gy = gPos.getY(i);
     const dist = Math.hypot(gx, gy + 8);
     if (dist > 14) {
-      const bank = clamp01((dist - 14) / 28);
-      const hill = (Math.sin(gx * 0.14) * Math.cos(gy * 0.16) * 0.5 + 0.5) * 1.15;
+      const bank = clamp01((dist - 14) / 30);
+      const hill = (Math.sin(gx * 0.13) * Math.cos(gy * 0.15) * 0.5 + 0.5) * 1.25;
       gPos.setZ(i, hill * bank);
     }
   }
@@ -449,36 +637,56 @@ export function createEnvironment(scene, sharedUniforms, textures) {
       uniform vec3 uIceSnow;
       varying vec3 vWorldPos;
 
+      float hash21(vec2 p) {
+        p = fract(p * vec2(127.1, 311.7));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float iceNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+          mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+
       void main() {
         float dist = length(vWorldPos.xz);
-        float wave1 = sin(vWorldPos.x * 1.2 + sin(vWorldPos.z * 0.72 + uTime * 0.55) * 1.5 + uTime * 0.45);
-        float wave2 = sin(vWorldPos.z * 2.8 - uTime * 0.35 + vWorldPos.x * 0.45);
-        float ripple = (wave1 * 0.62 + wave2 * 0.38) * 0.5 + 0.5;
+        // 采用有机多尺度横向微澜噪声替代周期正弦波，彻底杜绝斑马线横纹
+        float n1 = iceNoise(vec2(vWorldPos.x * 0.35 + uTime * 0.18, vWorldPos.z * 0.95 - uTime * 0.12));
+        float n2 = iceNoise(vec2(vWorldPos.x * 0.85 - uTime * 0.14, vWorldPos.z * 2.20 + uTime * 0.16));
+        float shimmerTex = n1 * 0.62 + n2 * 0.38;
 
-        // 从中央暗面冰湖向外围冷蓝冻雪过渡
-        float snowMask = smoothstep(7.0, 32.0, dist);
+        float snowMask = smoothstep(7.5, 34.0, dist);
         float farMist  = smoothstep(6.0, 56.0, -vWorldPos.z + 8.0);
-        vec3 col = mix(uIceCenter, uIceSnow, snowMask * 0.55 + farMist * 0.48);
+        vec3 col = mix(uIceCenter, uIceSnow, snowMask * 0.50 + farMist * 0.45);
 
-        // 阶段 2 星云漩涡在冰面上的乳白镜面晕光
-        float vortexRefl = exp(-dist * 0.12) * uVortexGlow;
-        col += vec3(0.08, 0.12, 0.20) * vortexRefl * (0.75 + 0.25 * ripple);
+        // 阶段 2：全屏级星云爆炸在冰面铺开的宽广乳白倒影柔光
+        float vortexRefl = exp(-dist * 0.062) * uVortexGlow;
+        col += vec3(0.10, 0.14, 0.22) * vortexRefl * (0.76 + 0.24 * shimmerTex);
 
-        // 圣诞树底座冰面柔光（冷蓝 + 淡淡暖金）
-        float treeAura = exp(-dist * 0.13) * uTreeGlow;
-        col += vec3(0.025, 0.048, 0.095) * treeAura * (0.78 + 0.22 * ripple);
-        col += vec3(0.032, 0.024, 0.010) * exp(-dist * 0.20) * uTreeGlow * 0.65;
+        // 圣诞树底部在冰面上形成的柔和弥散光泽（顺滑细腻，无生硬线条或横条斑）
+        float underTreeX = exp(-(vWorldPos.x * vWorldPos.x) / 18.0);
+        float underTreeZ = exp(-max(0.0, vWorldPos.z) * 0.18) * smoothstep(-8.5, 0.5, vWorldPos.z);
+        float softIceGloss = 0.72 + 0.28 * shimmerTex;
+        vec3 treeIceCool = vec3(0.028, 0.058, 0.115);
+        vec3 treeIceWarm = vec3(0.045, 0.034, 0.014);
+        col += (treeIceCool + treeIceWarm * exp(-(vWorldPos.x * vWorldPos.x) / 9.0))
+             * underTreeX * underTreeZ * softIceGloss * uTreeGlow;
 
-        // 天空翡翠极光在冰面左右及远处的镜面反光（对标视频 00:14-00:19）
-        float auroraBand = smoothstep(2.0, 22.0, abs(vWorldPos.x)) * exp(-abs(vWorldPos.z + 4.0) * 0.048);
-        float auroraShimmer = 0.52 + 0.48 * sin(vWorldPos.x * 0.24 + uTime * 0.48 + ripple * 1.8);
-        vec3 auroraRefl = mix(vec3(0.010, 0.115, 0.082), vec3(0.008, 0.068, 0.105), ripple);
-        col += auroraRefl * auroraBand * auroraShimmer * uAuroraIntensity * 0.82;
+        // 翡翠极光在冰湖左右表面的动态波光倒影
+        float auroraBand = smoothstep(2.0, 24.0, abs(vWorldPos.x)) * exp(-abs(vWorldPos.z + 4.0) * 0.045);
+        float auroraShimmer = 0.52 + 0.48 * iceNoise(vec2(vWorldPos.x * 0.22 + uTime * 0.24, vWorldPos.z * 0.55));
+        vec3 auroraRefl = mix(vec3(0.010, 0.110, 0.078), vec3(0.008, 0.065, 0.102), shimmerTex);
+        col += auroraRefl * auroraBand * auroraShimmer * uAuroraIntensity * 0.85;
 
-        // 冰面微弱高光纹理
-        col += vec3(0.003, 0.008, 0.018) * ripple * exp(-dist * 0.04);
+        col += vec3(0.003, 0.008, 0.018) * shimmerTex * exp(-dist * 0.04);
 
-        float alpha = smoothstep(74.0, 18.0, dist) * 0.94;
+        float alpha = smoothstep(82.0, 18.0, dist) * 0.94;
         gl_FragColor = vec4(col, alpha);
       }
     `,
