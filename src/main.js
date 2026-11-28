@@ -30,7 +30,7 @@ const renderer = new THREE.WebGLRenderer({
   antialias: false,
   powerPreference: 'high-performance'
 });
-const MAX_PIXEL_RATIO = 1.35;
+const MAX_PIXEL_RATIO = 1.15;
 const initialPR = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
 renderer.setPixelRatio(initialPR);
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -57,7 +57,7 @@ camera.lookAt(currentLookAt);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(Math.floor(window.innerWidth * 0.72), Math.floor(window.innerHeight * 0.72)),
+  new THREE.Vector2(Math.floor(window.innerWidth * 0.60), Math.floor(window.innerHeight * 0.60)),
   CFG.bloomStrength,
   CFG.bloomRadius,
   CFG.bloomThreshold
@@ -78,7 +78,7 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(pr);
   renderer.setSize(w, h);
   composer.setSize(w, h);
-  bloomPass.resolution.set(Math.floor(w * 0.72), Math.floor(h * 0.72));
+  bloomPass.resolution.set(Math.floor(w * 0.60), Math.floor(h * 0.60));
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   sharedUniforms.uPixelRatio.value = pr;
@@ -177,7 +177,7 @@ function resetTimeline() {
   env.groundUniforms.uVortexGlow.value = 0;
   env.updateIceStage(0, 0);
   sharedUniforms.uAuroraIntensity.value = 0.04;
-  snow.snowUniforms.uIntensity.value = 0.16;
+  snow.setIntensity(0);
 
   fireworks.resetAll();
   greeting.reset();
@@ -448,15 +448,9 @@ function animate(timestamp) {
   }
   sharedUniforms.uAuroraIntensity.value = auroraInt;
 
-  let snowInt = 0.16;
-  if (T < 8.5) {
-    snowInt = 0.16 + 0.20 * smoothPhase(T, 0.0, 8.5);
-  } else if (T < 14.0) {
-    snowInt = 0.36 + 0.64 * smoothPhase(T, 8.5, 14.0);
-  } else {
-    snowInt = 1.0;
-  }
-  snow.snowUniforms.uIntensity.value = snowInt;
+  // 雪花是树完全点亮后的收尾镜头，前面的聚树与点灯阶段保持干净。
+  const snowInt = T < 12.65 ? 0 : smoothPhase(T, 12.65, 14.20);
+  snow.setIntensity(snowInt);
 
   if (T >= 13.60) {
     const writeP = linearPhase(T, 13.60, 17.80);

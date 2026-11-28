@@ -133,6 +133,7 @@ export function createSnowfall(scene, sharedUniforms, textures) {
   const snowPts = new THREE.Points(sGeo, snowMat);
   snowPts.frustumCulled = false;
   snowPts.renderOrder = 7;
+  snowPts.visible = false;
   scene.add(snowPts);
 
   // ----------------------------------------------------------
@@ -219,7 +220,15 @@ export function createSnowfall(scene, sharedUniforms, textures) {
   const dustPts = new THREE.Points(dGeo, dustMat);
   dustPts.frustumCulled = false;
   dustPts.renderOrder = 7;
+  dustPts.visible = false;
   scene.add(dustPts);
 
-  return { snowUniforms };
+  function setIntensity(value) {
+    const intensity = Math.max(0, Math.min(1, value));
+    snowUniforms.uIntensity.value = intensity;
+    snowPts.visible = intensity > 0.001;
+    dustPts.visible = intensity > 0.35;
+  }
+
+  return { snowUniforms, setIntensity };
 }

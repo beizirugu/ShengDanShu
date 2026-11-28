@@ -13,7 +13,7 @@ export const CFG = {
   treeParticles: 56000,
   treeInnerParticles: 14000,
   treeCoreWisps: 5000,
-  treeDecorParticles: 9000, // 粒子雕琢的真实小型圣诞饰品：微星、吊坠、铃铛、蝴蝶结、珍珠链
+  treeDecorParticles: 4500, // 少量粒子细节，主体装饰由真实球体、挂环、丝带和彩灯承担
   fairyLights: 1200,
   spiralTurns: 3.85,
 
@@ -45,9 +45,9 @@ export const CFG = {
   treeRotSpeed: 0.13,
 
   // 电影级柔和色调映射与节制泛光（保留粉/金/冰蓝细腻层次与高可读性）
-  bloomStrength: 0.38,
-  bloomRadius: 0.30,
-  bloomThreshold: 0.76,
+  bloomStrength: 0.30,
+  bloomRadius: 0.26,
+  bloomThreshold: 0.80,
   exposure: 1.05
 };
 

@@ -995,8 +995,8 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     depthWrite: false,
     toneMapped: false
   }));
-  const baubleGeo = new THREE.SphereGeometry(0.23, 12, 8);
-  const baubleCount = 52;
+  const baubleGeo = new THREE.SphereGeometry(0.17, 12, 8);
+  const baubleCount = 46;
   const baubleBatchSize = Math.ceil(baubleCount / baubleMats.length);
   const baubleBatches = baubleMats.map((material) => new THREE.InstancedMesh(baubleGeo, material, baubleBatchSize));
   const hookMat = new THREE.MeshBasicMaterial({
@@ -1008,19 +1008,21 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   });
   const hookGeo = new THREE.TorusGeometry(0.105, 0.018, 6, 12);
   const hooks = new THREE.InstancedMesh(hookGeo, hookMat, baubleCount);
+  const capGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.11, 8);
+  const caps = new THREE.InstancedMesh(capGeo, hookMat, baubleCount);
   const baubleDummy = new THREE.Object3D();
   const hookDummy = new THREE.Object3D();
   for (let i = 0; i < baubleCount; i++) {
     const h = 0.12 + (i / baubleCount) * 0.72 + rnd(-0.028, 0.028);
     const cone = 1.0 - Math.pow(clamp01(h), 0.88) * 0.89;
     const angle = i * 2.39996 + rnd(-0.18, 0.18);
-    const radius = Math.max(0.40, R * cone * rnd(0.90, 1.10));
+    const radius = Math.max(0.40, R * cone * rnd(0.92, 1.08));
     const x = Math.cos(angle) * radius;
     const y = CFG.treeBaseY + h * H;
     const z = Math.sin(angle) * radius;
     baubleDummy.position.set(x, y, z);
     baubleDummy.rotation.set(rnd(-0.22, 0.22), angle, rnd(-0.22, 0.22));
-    const scale = rnd(0.96, 1.34);
+    const scale = rnd(0.92, 1.22);
     baubleDummy.scale.setScalar(scale);
     baubleDummy.updateMatrix();
     const batchIndex = i % baubleBatches.length;
@@ -1032,14 +1034,22 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     hookDummy.scale.setScalar(scale);
     hookDummy.updateMatrix();
     hooks.setMatrixAt(i, hookDummy.matrix);
+
+    hookDummy.position.set(x, y + 0.145 * scale, z);
+    hookDummy.rotation.set(0, 0, 0);
+    hookDummy.scale.setScalar(scale);
+    hookDummy.updateMatrix();
+    caps.setMatrixAt(i, hookDummy.matrix);
   }
   baubleBatches.forEach((batch) => {
     batch.instanceMatrix.needsUpdate = true;
     batch.renderOrder = 5;
   });
   hooks.instanceMatrix.needsUpdate = true;
+  caps.instanceMatrix.needsUpdate = true;
   hooks.renderOrder = 5;
-  detailGroup.add(...baubleBatches, hooks);
+  caps.renderOrder = 5;
+  detailGroup.add(...baubleBatches, hooks, caps);
 
   // 五角星使用挤出几何，而不是一张始终朝向镜头的 billboard。
   const starShape = new THREE.Shape();
