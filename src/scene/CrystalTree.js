@@ -7,7 +7,7 @@ import { CFG, rnd, clamp01, bindSharedUniforms } from '../config.js';
  *    - 外圈与垂梢：温暖香槟金黄 / 琥珀金粒子 (`#ffe184`, `#ffca5c`)
  *    - 内核与层间：柔和浅粉色 (`#ffa4cb`, `#ffc6e0`) 与清澈冰浅蓝 (`#78ceff`, `#b2e6ff`) 交相辉映
  *    - 约 5.5% 粒子赋予独立三维乱跑湍流向量 (`aRogue`)：在爆发与成树全过程四散游离、反向盘旋飘逸
- * 2) 8,500 内部体积柔光云雾微粒（赋予圣诞树立体厚实通透质感）
+ * 2) 5,000 内部螺旋树心粒子（填满树冠内部的空腔，同时保留通透层次）
  * 3) 380 颗定制 3D 球面高光着色装饰球（浅粉水晶球、香槟金球、冰蓝珍珠饰品）
  * 4) 1,850 颗暖金、浅粉、冰蓝闪烁彩灯
  * 5) 2 条波浪自然弯曲星尘丝带（柔边无激光感，且不产生水面生硬倒影）
@@ -137,7 +137,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
         } else {
           c.copy(colInnerLilac).lerp(colOuterCream, 0.35);
         }
-        sizes[i] = rnd(0.28, 0.58);
+        sizes[i] = rnd(0.34, 0.68);
       } else {
         // 主松冠分区染色：外圈香槟金黄，中层粉/蓝珠光过渡，内部浅蓝浅粉
         if (rho > 0.72) {
@@ -160,6 +160,75 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
       colors[i * 3]     = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(targetPos, 3));
+    geo.setAttribute('aTargetPos', new THREE.BufferAttribute(targetPos, 3));
+    geo.setAttribute('aVortexPos', new THREE.BufferAttribute(vortexPos, 3));
+    geo.setAttribute('aRandom', new THREE.BufferAttribute(randomAttr, 4));
+    geo.setAttribute('aRogue', new THREE.BufferAttribute(rogueAttr, 4));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+    return geo;
+  }
+
+  // 树心不是一团平铺的雾，而是沿树身盘绕的 8 股粒子内芯。
+  // 这些粒子复用树主体的聚拢/点亮动画，避免再创建实体模型或额外后处理层。
+  function buildCoreGeometry(count) {
+    const targetPos = new Float32Array(count * 3);
+    const vortexPos = new Float32Array(count * 3);
+    const randomAttr = new Float32Array(count * 4);
+    const rogueAttr = new Float32Array(count * 4);
+    const sizes = new Float32Array(count);
+    const colors = new Float32Array(count * 3);
+    const maxExpR = CFG.explosionRadius;
+    const corePalette = [
+      new THREE.Color('#ffffff'),
+      new THREE.Color('#e8f8ff'),
+      new THREE.Color('#b9e8ff'),
+      new THREE.Color('#d9efff'),
+      new THREE.Color('#fff8df')
+    ];
+
+    for (let i = 0; i < count; i++) {
+      const hFrac = clamp01(0.025 + Math.pow(rnd(0, 1), 0.88) * 0.95);
+      const cone = 1.0 - Math.pow(hFrac, 0.88) * 0.89;
+      const lane = i % 8;
+      const phase = rnd(0, Math.PI * 2);
+      const theta = (lane / 8) * Math.PI * 2
+        + hFrac * Math.PI * 2 * 2.85
+        + rnd(-0.32, 0.32);
+      const lobe = 0.82 + 0.18 * Math.cos(theta * 4.0 + hFrac * 5.0);
+      const radialFill = 0.08 + 0.52 * Math.pow(rnd(0, 1), 0.68);
+      const radius = Math.max(0.08, R * cone * radialFill * lobe);
+
+      targetPos[i * 3] = radius * Math.cos(theta);
+      targetPos[i * 3 + 1] = CFG.treeBaseY + hFrac * H + rnd(-0.10, 0.10);
+      targetPos[i * 3 + 2] = radius * Math.sin(theta);
+
+      // 初始阶段仍从广域粒子旋涡中汇入树心，和树冠的成形节奏一致。
+      const vRad = 2.0 + Math.pow(rnd(0, 1), 0.88) * (maxExpR * 0.76);
+      const vAng = theta + vRad * 0.34 + rnd(-0.45, 0.45);
+      vortexPos[i * 3] = vRad * Math.cos(vAng);
+      vortexPos[i * 3 + 1] = CFG.groundY + 0.45 + Math.pow(vRad / maxExpR, 1.25) * 3.25 + rnd(-0.30, 0.55);
+      vortexPos[i * 3 + 2] = vRad * Math.sin(vAng);
+
+      randomAttr[i * 4] = phase;
+      randomAttr[i * 4 + 1] = rnd(0.9, 2.1);
+      randomAttr[i * 4 + 2] = hFrac;
+      randomAttr[i * 4 + 3] = rnd(-1.1, 1.1);
+      rogueAttr[i * 4] = 0.0;
+      rogueAttr[i * 4 + 1] = 0.0;
+      rogueAttr[i * 4 + 2] = 0.0;
+      rogueAttr[i * 4 + 3] = 0.0;
+
+      const col = corePalette[i % corePalette.length].clone();
+      col.lerp(corePalette[(i + 2) % corePalette.length], rnd(0.0, 0.42));
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+      sizes[i] = rnd(0.46, 0.90) * (1.0 - hFrac * 0.12);
     }
 
     const geo = new THREE.BufferGeometry();
@@ -319,7 +388,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
 
   const crystalGeo = buildFoliageGeometry(CFG.treeParticles, 'outer');
   const innerGeo   = buildFoliageGeometry(CFG.treeInnerParticles, 'inner');
-  const mistCoreGeo = buildFoliageGeometry(CFG.treeCoreWisps, 'mist');
+  const mistCoreGeo = buildCoreGeometry(CFG.treeCoreWisps);
 
   const treePoints = new THREE.Points(crystalGeo, makeFoliageMat(textures.glow, false, 1.0, 1.0));
   treePoints.frustumCulled = false;
@@ -331,7 +400,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   innerPoints.renderOrder = 2;
   treeGroup.add(innerPoints);
 
-  const mistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, false, 0.16, 0.0));
+  const mistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.glow, false, 0.72, 0.0));
   mistPoints.frustumCulled = false;
   mistPoints.renderOrder = 1;
   treeGroup.add(mistPoints);
@@ -341,7 +410,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   reflTreePoints.renderOrder = 0;
   reflectionGroup.add(reflTreePoints);
 
-  const reflMistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.mist, true, 0.22, 0.0));
+  const reflMistPoints = new THREE.Points(mistCoreGeo, makeFoliageMat(textures.glow, true, 0.24, 0.0));
   reflMistPoints.frustumCulled = false;
   reflMistPoints.renderOrder = 0;
   reflectionGroup.add(reflMistPoints);

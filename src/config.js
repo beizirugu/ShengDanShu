@@ -11,8 +11,8 @@ export const CFG = {
   treeBaseRadius: 8.0,
   treeLayers: 11,
   treeParticles: 56000,
-  treeInnerParticles: 14000,
-  treeCoreWisps: 5000,
+  treeInnerParticles: 24000,
+  treeCoreWisps: 8500,
   treeDecorParticles: 16500, // 用粒子排列出星饰、铃铛、蝴蝶结、礼物盒、拐杖糖与珍珠链
   fairyLights: 1200,
   spiralTurns: 3.85,
