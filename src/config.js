@@ -33,11 +33,12 @@ export const CFG = {
   ambientDustCount: 900,
 
   // 全域多形态真实烟花参数
-  fwPoolSize: 28,
-  fwOuterRays: 280,
-  fwOuterSegs: 14,
-  fwInnerRays: 70,
-  fwInnerSegs: 8,
+  // 烟花使用较小的预分配池和射线数，避免多朵烟花同时绽放时压满 GPU。
+  fwPoolSize: 14,
+  fwOuterRays: 170,
+  fwOuterSegs: 9,
+  fwInnerRays: 44,
+  fwInnerSegs: 6,
 
   // 前段紧凑 -> 粒子汇树与逐层点亮从容放慢 (~26 秒完整编排后永续盛典)
   animDuration: 26.0,

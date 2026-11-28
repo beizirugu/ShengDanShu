@@ -107,17 +107,12 @@ const greeting = createHandwritingText(scene, sharedUniforms, textures);
 const fireworkSchedule = [
   [13.40, -18.0, 17.5, -24.0, 0, 1.22, { climbDur: 0.72, launchX: -21.5, shellType: 0 }],
   [13.90,  16.0, 19.8, -20.0, 2, 1.18, { climbDur: 0.70, launchX:  18.5, shellType: 1 }],
-  [14.70,  -9.0, 22.0, -34.0, 6, 1.28, { climbDur: 0.80, launchX:  -7.5, shellType: 2 }],
-  [15.60,  22.5, 14.5, -14.0, 3, 1.06, { climbDur: 0.62, launchX:  24.0, shellType: 3 }],
-  [16.50, -24.0, 13.8, -18.0, 0, 1.12, { climbDur: 0.64, launchX: -25.5, shellType: 1 }],
-  [17.50,   9.8, 22.2, -36.0, 5, 1.28, { climbDur: 0.78, launchX:  11.5, shellType: 0 }],
-  [18.50, -14.5, 19.0, -22.0, 4, 1.16, { climbDur: 0.68, launchX: -13.0, shellType: 2 }],
-  [19.50,  19.2, 16.8, -26.0, 0, 1.22, { climbDur: 0.66, launchX:  21.0, shellType: 3 }],
-  [20.60,  -6.2, 22.8, -38.0, 1, 1.32, { climbDur: 0.82, launchX:  -4.5, shellType: 1 }],
-  [21.70,  13.8, 19.2, -18.0, 6, 1.16, { climbDur: 0.65, launchX:  15.5, shellType: 0 }],
-  [22.80, -21.0, 16.2, -28.0, 2, 1.20, { climbDur: 0.72, launchX: -19.5, shellType: 1 }],
-  [23.90,   7.0, 22.5, -36.0, 0, 1.28, { climbDur: 0.78, launchX:   8.5, shellType: 2 }],
-  [25.00, -12.5, 15.2, -16.0, 5, 1.10, { climbDur: 0.62, launchX: -14.0, shellType: 3 }]
+  [15.10,  -9.0, 22.0, -34.0, 6, 1.18, { climbDur: 0.80, launchX:  -7.5, shellType: 2 }],
+  [16.80,  22.5, 14.5, -14.0, 3, 1.02, { climbDur: 0.62, launchX:  24.0, shellType: 3 }],
+  [18.70, -24.0, 13.8, -18.0, 0, 1.08, { climbDur: 0.64, launchX: -25.5, shellType: 1 }],
+  [20.80,   9.8, 22.2, -36.0, 5, 1.16, { climbDur: 0.78, launchX:  11.5, shellType: 0 }],
+  [22.90, -14.5, 19.0, -22.0, 4, 1.08, { climbDur: 0.68, launchX: -13.0, shellType: 2 }],
+  [24.80,  19.2, 16.8, -26.0, 0, 1.12, { climbDur: 0.66, launchX:  21.0, shellType: 3 }]
 ];
 
 let startTime = -1;
@@ -488,7 +483,7 @@ function animate(timestamp) {
   if (T >= CFG.animDuration) {
     loopFwTimer -= dt;
     if (loopFwTimer <= 0) {
-      loopFwTimer = rnd(0.85, 1.50);
+      loopFwTimer = rnd(1.80, 2.80);
       const zone = Math.random();
       let bx, by, bz;
       if (zone < 0.36) {

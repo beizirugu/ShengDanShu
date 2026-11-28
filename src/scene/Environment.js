@@ -956,60 +956,8 @@ export function createEnvironment(scene, sharedUniforms, textures) {
   groundMesh.renderOrder = -1;
   scene.add(groundMesh);
 
-  // ----------------------------------------------------------
-  // 9. 树脚冰晶舞台：薄的多边形冰台 + 三道不同亮度的刻线
-  // ----------------------------------------------------------
-  const iceDeckMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b2a4d,
-    emissive: 0x082847,
-    emissiveIntensity: 0.72,
-    metalness: 0.24,
-    roughness: 0.18,
-    clearcoat: 0.72,
-    clearcoatRoughness: 0.16,
-    transparent: true,
-    opacity: 0.90,
-    depthWrite: true
-  });
-  const iceDeck = new THREE.Mesh(
-    new THREE.CylinderGeometry(8.55, 9.35, 0.22, 64, 2),
-    iceDeckMat
-  );
-  iceDeck.position.set(0, CFG.groundY + 0.10, 0);
-  iceDeck.renderOrder = 0;
-  scene.add(iceDeck);
-
-  const ringColors = [0x75d9ff, 0xb4eaff, 0xffd68a];
-  const ringRadii = [6.90, 8.58, 10.20];
-  const iceRings = ringRadii.map((radius, i) => {
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(radius - 0.025, radius + 0.025, 128),
-      new THREE.MeshBasicMaterial({
-        color: ringColors[i],
-        transparent: true,
-        opacity: i === 2 ? 0.09 : 0.15 - i * 0.018,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(0, CFG.groundY + 0.225 + i * 0.006, 0);
-    ring.renderOrder = 1;
-    scene.add(ring);
-    return ring;
-  });
-
-  function updateIceStage(time, glow = 0) {
-    const safeGlow = Math.max(0, Math.min(1, glow));
-    iceDeckMat.emissiveIntensity = 0.58 + safeGlow * 1.25;
-    iceDeckMat.opacity = 0.82 + safeGlow * 0.10;
-    iceRings.forEach((ring, i) => {
-      const pulse = 1.0 + Math.sin(time * (0.72 + i * 0.16) + i * 1.7) * 0.014;
-      ring.scale.setScalar(pulse);
-      ring.material.opacity = (0.075 + safeGlow * 0.14) * (1.0 - i * 0.12);
-    });
-  }
+  // 树脚保持原有冰面材质，不再叠加实心圆柱或同心圆盘，避免画面出现抢镜的“大圆饼”。
+  function updateIceStage() {}
 
   return {
     groundUniforms,

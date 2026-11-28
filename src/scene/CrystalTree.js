@@ -595,7 +595,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
           }
 
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * reveal * uPixelRatio * (108.0 / max(1.0, -mv.z));
+          gl_PointSize = aSize * reveal * uPixelRatio * (155.0 / max(1.0, -mv.z));
           gl_Position = projectionMatrix * mv;
         }
       `,
@@ -608,7 +608,7 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
           vec4 t = texture2D(uTex, gl_PointCoord);
           float a = t.a * vReveal * uAlpha;
           if (a < 0.008) discard;
-          gl_FragColor = vec4(vColor * 1.58, a);
+          gl_FragColor = vec4(vColor * 2.25, a * 1.15);
         }
       `,
       transparent: true,
@@ -940,17 +940,14 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   // ----------------------------------------------------------
   const detailGroup = new THREE.Group();
 
-  const shardMat = new THREE.MeshStandardMaterial({
+  const shardMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.22,
-    metalness: 0.14,
-    emissive: 0x17476c,
-    emissiveIntensity: 0.72,
     transparent: true,
     opacity: 0,
     depthWrite: false,
-    flatShading: true
+    toneMapped: false,
+    blending: THREE.AdditiveBlending
   });
   const shardGeo = new THREE.OctahedronGeometry(0.28, 0);
   const shardCount = 118;
@@ -985,31 +982,24 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   detailGroup.add(shards);
 
   // 立体挂球：低面数水晶球 + 金属小挂环，远看是光点，近看能读出物件。
-  const baubleMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    vertexColors: true,
-    roughness: 0.16,
-    metalness: 0.34,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-    emissive: 0x301c2d,
-    emissiveIntensity: 0.46,
+  const baubleMat = new THREE.MeshBasicMaterial({
+    // 不依赖实例色/物理灯光，Cloudflare 端也保持明亮的暖金挂球。
+    color: 0xffd166,
     transparent: true,
     opacity: 0,
-    depthWrite: false
+    depthWrite: false,
+    toneMapped: false,
+    blending: THREE.NormalBlending
   });
-  const baubleGeo = new THREE.IcosahedronGeometry(0.20, 1);
-  const baubleCount = 38;
+  const baubleGeo = new THREE.IcosahedronGeometry(0.25, 1);
+  const baubleCount = 52;
   const baubles = new THREE.InstancedMesh(baubleGeo, baubleMat, baubleCount);
-  const hookMat = new THREE.MeshStandardMaterial({
+  const hookMat = new THREE.MeshBasicMaterial({
     color: 0xffd27c,
-    emissive: 0x6e3f12,
-    emissiveIntensity: 0.44,
-    metalness: 0.72,
-    roughness: 0.22,
     transparent: true,
     opacity: 0,
-    depthWrite: false
+    depthWrite: false,
+    toneMapped: false
   });
   const hookGeo = new THREE.TorusGeometry(0.105, 0.018, 6, 12);
   const hooks = new THREE.InstancedMesh(hookGeo, hookMat, baubleCount);
@@ -1025,17 +1015,16 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
     const h = 0.12 + (i / baubleCount) * 0.72 + rnd(-0.028, 0.028);
     const cone = 1.0 - Math.pow(clamp01(h), 0.88) * 0.89;
     const angle = i * 2.39996 + rnd(-0.18, 0.18);
-    const radius = Math.max(0.40, R * cone * rnd(0.79, 1.02));
+    const radius = Math.max(0.40, R * cone * rnd(0.90, 1.10));
     const x = Math.cos(angle) * radius;
     const y = CFG.treeBaseY + h * H;
     const z = Math.sin(angle) * radius;
     baubleDummy.position.set(x, y, z);
     baubleDummy.rotation.set(rnd(-0.22, 0.22), angle, rnd(-0.22, 0.22));
-    const scale = rnd(0.78, 1.18);
+    const scale = rnd(0.96, 1.34);
     baubleDummy.scale.setScalar(scale);
     baubleDummy.updateMatrix();
     baubles.setMatrixAt(i, baubleDummy.matrix);
-    baubles.setColorAt(i, baublePalette[i % baublePalette.length]);
 
     hookDummy.position.set(x, y + 0.235 * scale, z);
     hookDummy.rotation.set(Math.PI / 2, 0, angle);
@@ -1045,7 +1034,6 @@ export function createCrystalTree(scene, sharedUniforms, textures) {
   }
   baubles.instanceMatrix.needsUpdate = true;
   hooks.instanceMatrix.needsUpdate = true;
-  if (baubles.instanceColor) baubles.instanceColor.needsUpdate = true;
   baubles.renderOrder = 5;
   hooks.renderOrder = 5;
   detailGroup.add(baubles, hooks);
